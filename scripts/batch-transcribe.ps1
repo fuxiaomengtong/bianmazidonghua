@@ -15,7 +15,8 @@ param(
     [switch]$SkipExisting,
     [switch]$DryRun,
     [switch]$ContinueOnError,
-    [string]$FailureLogPath = ""
+    [string]$FailureLogPath = "",
+    [string]$SuccessLogPath = ""
 )
 
 Set-StrictMode -Version Latest
@@ -47,10 +48,19 @@ if (-not [string]::IsNullOrWhiteSpace($FailureLogPath)) {
     }
 }
 
+$resolvedSuccessLogPath = ""
+if (-not [string]::IsNullOrWhiteSpace($SuccessLogPath)) {
+    $resolvedSuccessLogPath = $SuccessLogPath
+    if (-not [System.IO.Path]::IsPathRooted($resolvedSuccessLogPath)) {
+        $resolvedSuccessLogPath = Join-Path $repoRoot $resolvedSuccessLogPath
+    }
+}
+
 Push-Location $repoRoot
 try {
     $counter = $StartIndex
     $failedItems = @()
+    $successfulItems = @()
     foreach ($file in $files) {
         $interviewId = "{0}_{1:D3}" -f $InterviewPrefix, $counter
         $interviewDir = Join-Path $repoRoot ("data\workspace\" + $interviewId)
@@ -128,7 +138,13 @@ try {
             continue
         }
 
+        $dialogueOutputPath = Join-Path $interviewDir ($interviewId + "_dialogue_auto.txt")
         $counter++
+        $successfulItems += [pscustomobject]@{
+            interview_id = $interviewId
+            file = $file.FullName
+            output_path = $dialogueOutputPath
+        }
     }
 }
 finally {
@@ -156,9 +172,23 @@ if ($failedItems.Count -gt 0) {
         if ($failureLogDir) {
             New-Item -ItemType Directory -Force -Path $failureLogDir | Out-Null
         }
-        $failedItems | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $resolvedFailureLogPath -Encoding UTF8
+        ConvertTo-Json -InputObject @($failedItems) -Depth 4 | Set-Content -LiteralPath $resolvedFailureLogPath -Encoding UTF8
         Write-Host ("Failure log written to: " + $resolvedFailureLogPath) -ForegroundColor Yellow
     }
+}
+
+if ($resolvedSuccessLogPath -and -not $DryRun) {
+    $successLogDir = Split-Path -Parent $resolvedSuccessLogPath
+    if ($successLogDir) {
+        New-Item -ItemType Directory -Force -Path $successLogDir | Out-Null
+    }
+    if ($successfulItems.Count -eq 0) {
+        "[]" | Set-Content -LiteralPath $resolvedSuccessLogPath -Encoding UTF8
+    }
+    else {
+        ConvertTo-Json -InputObject @($successfulItems) -Depth 4 | Set-Content -LiteralPath $resolvedSuccessLogPath -Encoding UTF8
+    }
+    Write-Host ("Success log written to: " + $resolvedSuccessLogPath) -ForegroundColor Green
 }
 
 Write-Host "Next checks:"

@@ -186,6 +186,7 @@ Useful optional flags:
 - `-SkipExisting` to skip interview IDs that already have a generated dialogue file
 - `-ContinueOnError` to record failures and keep processing the remaining files
 - `-FailureLogPath` to save the failure list as JSON for later review
+- `-SuccessLogPath` to save successful interview outputs as JSON for later review
 
 Example batch script for `.m4a` files:
 
@@ -243,6 +244,18 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -OutlinePath "D:\path\to\outline.docx" `
   -ContinueOnError `
   -FailureLogPath ".\exports\batch-failures.json"
+```
+
+Write both failure and success summaries for overnight runs:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
+  -AudioDir "D:\interviews" `
+  -OutlinePath "D:\path\to\outline.docx" `
+  -SkipExisting `
+  -ContinueOnError `
+  -FailureLogPath ".\exports\batch-failures.json" `
+  -SuccessLogPath ".\exports\batch-success.json"
 ```
 
 ## 11. After Transcription
