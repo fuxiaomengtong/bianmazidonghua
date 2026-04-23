@@ -309,6 +309,33 @@ For a step-by-step Windows GPU setup, see:
 - [docs/gpu-first-day-checklist.md](docs/gpu-first-day-checklist.md)
 - [scripts/batch-transcribe.ps1](scripts/batch-transcribe.ps1)
 
+Common batch transcription patterns on a GPU machine:
+
+```powershell
+# Preview only
+powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
+  -AudioDir "D:\interviews" `
+  -OutlinePath "D:\path\to\outline.docx" `
+  -DryRun
+
+# Continue a second batch from study_021
+powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
+  -AudioDir "D:\interviews\batch-2" `
+  -OutlinePath "D:\path\to\outline.docx" `
+  -InterviewPrefix "study" `
+  -StartIndex 21 `
+  -SkipExisting `
+  -ContinueOnError `
+  -FailureLogPath ".\exports\batch-2-failures.json" `
+  -SuccessLogPath ".\exports\batch-2-success.json"
+
+# Only process a subset such as mp3 files
+powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
+  -AudioDir "D:\interviews" `
+  -OutlinePath "D:\path\to\outline.docx" `
+  -FilePattern "*.mp3"
+```
+
 ## What Changed To Improve Portability
 
 This cleaned repository version fixes several issues from the original local workspace:

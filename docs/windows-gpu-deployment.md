@@ -187,6 +187,8 @@ Useful optional flags:
 - `-ContinueOnError` to record failures and keep processing the remaining files
 - `-FailureLogPath` to save the failure list as JSON for later review
 - `-SuccessLogPath` to save successful interview outputs as JSON for later review
+- `-FilePattern` to limit which audio files are included in the batch
+- `-StartIndex` and `-InterviewPrefix` to resume or separate batches cleanly
 
 Example batch script for `.m4a` files:
 
@@ -256,6 +258,29 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -ContinueOnError `
   -FailureLogPath ".\exports\batch-failures.json" `
   -SuccessLogPath ".\exports\batch-success.json"
+```
+
+Resume a later batch from a higher interview index:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
+  -AudioDir "D:\interviews\batch-2" `
+  -OutlinePath "D:\path\to\outline.docx" `
+  -InterviewPrefix "study" `
+  -StartIndex 21 `
+  -SkipExisting `
+  -ContinueOnError `
+  -FailureLogPath ".\exports\batch-2-failures.json" `
+  -SuccessLogPath ".\exports\batch-2-success.json"
+```
+
+Run only one file type:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
+  -AudioDir "D:\interviews" `
+  -OutlinePath "D:\path\to\outline.docx" `
+  -FilePattern "*.mp3"
 ```
 
 ## 11. After Transcription

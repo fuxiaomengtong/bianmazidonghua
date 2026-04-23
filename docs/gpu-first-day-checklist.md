@@ -112,6 +112,8 @@ Useful optional flags:
 - `-ContinueOnError`: record failures and continue with the next file; the script still exits nonzero at the end if any file failed
 - `-FailureLogPath`: write the failure list to a JSON file for later review
 - `-SuccessLogPath`: write the successful interview list to a JSON file for later review
+- `-FilePattern`: limit the batch to one extension or filename pattern
+- `-StartIndex`: continue numbering from a later interview ID
 
 ## If something fails
 
