@@ -1,0 +1,39 @@
+[
+  {
+    "id": "SC001",
+    "selective_label": "网络欺凌旁观者干预决策过程",
+    "related_axial_codes": [
+      "AC001",
+      "AC002",
+      "AC003",
+      "AC004",
+      "AC005",
+      "AC006",
+      "AC007",
+      "AC008",
+      "AC009",
+      "AC010"
+    ],
+    "definition": "描述中学生在网络欺凌事件中从事件感知、认知判断到干预行为的动态过程，以及行为对事件发展的反馈。"
+  },
+  {
+    "id": "SC002",
+    "selective_label": "匿名性与平台影响",
+    "related_axial_codes": [
+      "AC001",
+      "AC004",
+      "AC009"
+    ],
+    "definition": "探讨不同平台和匿名性感知如何影响旁观者的干预行为及决策。"
+  },
+  {
+    "id": "SC003",
+    "selective_label": "行为演化与反馈机制",
+    "related_axial_codes": [
+      "AC005",
+      "AC007",
+      "AC010"
+    ],
+    "definition": "旁观者行为对网络欺凌事件的角色重组、对象外溢和道德边界重写的作用机制。"
+  }
+]

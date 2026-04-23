@@ -1,0 +1,90 @@
+[
+  {
+    "id": "AC001",
+    "axial_label": "事件感知与理解",
+    "related_open_codes": [
+      "OC001",
+      "OC004",
+      "OC008"
+    ],
+    "definition": "中学生如何感知网络欺凌事件及其环境因素，如匿名性和平台差异。"
+  },
+  {
+    "id": "AC002",
+    "axial_label": "社会影响与从众",
+    "related_open_codes": [
+      "OC002",
+      "OC006"
+    ],
+    "definition": "旁观者行为受到群体行为和同伴影响的机制。"
+  },
+  {
+    "id": "AC003",
+    "axial_label": "风险评估与自我定位",
+    "related_open_codes": [
+      "OC007",
+      "OC003"
+    ],
+    "definition": "旁观者根据关系亲疏、风险权衡形成自我定位。"
+  },
+  {
+    "id": "AC004",
+    "axial_label": "干预行为分类",
+    "related_open_codes": [
+      "OC005",
+      "OC010"
+    ],
+    "definition": "行为分流与干预方式，包括公开、私下、间接干预。"
+  },
+  {
+    "id": "AC005",
+    "axial_label": "事件动态演化",
+    "related_open_codes": [
+      "OC009"
+    ],
+    "definition": "旁观者行为与事件发展之间的互动与角色重组。"
+  },
+  {
+    "id": "AC006",
+    "axial_label": "情绪与心理反应",
+    "related_open_codes": [
+      "OC011"
+    ],
+    "definition": "网络环境和群体压力引发的心理障碍。"
+  },
+  {
+    "id": "AC007",
+    "axial_label": "事后反思与认知调整",
+    "related_open_codes": [
+      "OC012"
+    ],
+    "definition": "事件结束后对自身行为和决策的回顾。"
+  },
+  {
+    "id": "AC008",
+    "axial_label": "对象关系影响",
+    "related_open_codes": [
+      "OC003"
+    ],
+    "definition": "熟人/陌生人关系对干预行为的影响。"
+  },
+  {
+    "id": "AC009",
+    "axial_label": "平台与匿名性调节",
+    "related_open_codes": [
+      "OC004",
+      "OC008"
+    ],
+    "definition": "不同平台环境和匿名性感知如何调节行为决策。"
+  },
+  {
+    "id": "AC010",
+    "axial_label": "行为动机分析",
+    "related_open_codes": [
+      "OC001",
+      "OC005",
+      "OC010"
+    ],
+    "definition": "旁观者行为背后的心理和认知动因。"
+  }
+]

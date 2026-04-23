@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local workspace state and generated research artifacts
+data/inputs/
+data/indexes/
+data/workspace/
+exports/
+graphify-out/
+
+# Generated wiki state (keep standards and a small scaffold only)
+knowledge_wiki/*
+!knowledge_wiki/index.md
+!knowledge_wiki/log.md
+!knowledge_wiki/open_coding_standard_v2.md
+!knowledge_wiki/axial_coding_standard_v2.md
+!knowledge_wiki/selective_coding_standard_v2.md
+!knowledge_wiki/transcript_role_inference_rules.md
+
+# Local integrations and downloaded tooling
+vendor/
+.agents/
+.trae/
+ai-enhancements/
+AI_AGENT_SETUP.md
+Apply-Agent-Pack.ps1
+
+# OS / editor
+.DS_Store
+Thumbs.db
