@@ -180,6 +180,11 @@ If you want a ready-to-run wrapper, use:
 
 - [../scripts/batch-transcribe.ps1](../scripts/batch-transcribe.ps1)
 
+Useful optional flags:
+
+- `-DryRun` to print commands without executing them
+- `-SkipExisting` to skip interview IDs that already have a generated dialogue file
+
 Example batch script for `.m4a` files:
 
 ```powershell
@@ -209,6 +214,15 @@ foreach ($file in $files) {
 This creates one workspace per interview ID and preserves the current project workflow.
 
 If you do **not** want to attach the same outline to every file, remove the `ingest-outline` line and attach outlines only where appropriate.
+
+Preview a batch without running it:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
+  -AudioDir "D:\interviews" `
+  -OutlinePath "D:\path\to\outline.docx" `
+  -DryRun
+```
 
 ## 11. After Transcription
 

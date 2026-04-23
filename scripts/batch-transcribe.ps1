@@ -11,7 +11,9 @@ param(
     [string]$ComputeType = "float16",
     [string]$Language = "zh",
     [int]$StartIndex = 1,
-    [switch]$SkipOutline
+    [switch]$SkipOutline,
+    [switch]$SkipExisting,
+    [switch]$DryRun
 )
 
 Set-StrictMode -Version Latest
@@ -40,8 +42,43 @@ try {
     $counter = $StartIndex
     foreach ($file in $files) {
         $interviewId = "{0}_{1:D3}" -f $InterviewPrefix, $counter
+        $interviewDir = Join-Path $repoRoot ("data\workspace\" + $interviewId)
+        $existingDialogue = Join-Path $interviewDir ($interviewId + "_dialogue_auto.txt")
         Write-Host ""
         Write-Host "=== [$interviewId] $($file.Name) ===" -ForegroundColor Cyan
+
+        if ($SkipExisting -and (Test-Path -LiteralPath $existingDialogue)) {
+            Write-Host "Skipping existing interview: $interviewId" -ForegroundColor Yellow
+            Write-Host "  Found: $existingDialogue"
+            $counter++
+            continue
+        }
+
+        $outlineCommand = @(
+            $PythonExe, "cli.py", "ingest-outline",
+            "--interview-id", $interviewId,
+            "--input", $OutlinePath
+        )
+
+        $transcriptCommand = @(
+            $PythonExe, "cli.py", "ingest-transcript",
+            "--interview-id", $interviewId,
+            "--input", $file.FullName,
+            "--input-type", "audio",
+            "--asr-model-size", $ModelSize,
+            "--asr-device", $Device,
+            "--asr-compute-type", $ComputeType,
+            "--asr-language", $Language
+        )
+
+        if ($DryRun) {
+            if (-not $SkipOutline) {
+                Write-Host ("DRY RUN > " + ($outlineCommand -join " ")) -ForegroundColor DarkCyan
+            }
+            Write-Host ("DRY RUN > " + ($transcriptCommand -join " ")) -ForegroundColor DarkCyan
+            $counter++
+            continue
+        }
 
         if (-not $SkipOutline) {
             & $PythonExe "cli.py" "ingest-outline" "--interview-id" $interviewId "--input" $OutlinePath
@@ -71,7 +108,12 @@ finally {
 }
 
 Write-Host ""
-Write-Host "Batch transcription finished." -ForegroundColor Green
+if ($DryRun) {
+    Write-Host "Batch dry run finished." -ForegroundColor Green
+}
+else {
+    Write-Host "Batch transcription finished." -ForegroundColor Green
+}
 Write-Host "Next checks:"
 Write-Host "  python cli.py status"
 Write-Host "  python cli.py doctor"

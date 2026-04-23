@@ -105,6 +105,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -Language "zh"
 ```
 
+Useful optional flags:
+
+- `-DryRun`: print planned commands without starting transcription
+- `-SkipExisting`: skip interview IDs that already have `data\workspace\<interview_id>\<interview_id>_dialogue_auto.txt`
+
 ## If something fails
 
 - `nvidia-smi` fails: fix the NVIDIA driver/toolkit first
