@@ -14,7 +14,8 @@ param(
     [switch]$SkipOutline,
     [switch]$SkipExisting,
     [switch]$DryRun,
-    [switch]$ContinueOnError
+    [switch]$ContinueOnError,
+    [string]$FailureLogPath = ""
 )
 
 Set-StrictMode -Version Latest
@@ -36,6 +37,14 @@ if (-not $SkipOutline -and -not (Test-Path -LiteralPath $OutlinePath)) {
 $files = Get-ChildItem -LiteralPath $AudioDir -Filter $FilePattern -File | Sort-Object Name
 if (-not $files) {
     throw "No audio files matched pattern '$FilePattern' under $AudioDir"
+}
+
+$resolvedFailureLogPath = ""
+if (-not [string]::IsNullOrWhiteSpace($FailureLogPath)) {
+    $resolvedFailureLogPath = $FailureLogPath
+    if (-not [System.IO.Path]::IsPathRooted($resolvedFailureLogPath)) {
+        $resolvedFailureLogPath = Join-Path $repoRoot $resolvedFailureLogPath
+    }
 }
 
 Push-Location $repoRoot
@@ -140,6 +149,15 @@ if ($failedItems.Count -gt 0) {
     foreach ($failed in $failedItems) {
         Write-Host ("  - " + $failed.interview_id + " :: " + $failed.error)
         Write-Host ("    " + $failed.file)
+    }
+
+    if ($resolvedFailureLogPath) {
+        $failureLogDir = Split-Path -Parent $resolvedFailureLogPath
+        if ($failureLogDir) {
+            New-Item -ItemType Directory -Force -Path $failureLogDir | Out-Null
+        }
+        $failedItems | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $resolvedFailureLogPath -Encoding UTF8
+        Write-Host ("Failure log written to: " + $resolvedFailureLogPath) -ForegroundColor Yellow
     }
 }
 

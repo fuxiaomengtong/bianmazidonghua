@@ -110,6 +110,7 @@ Useful optional flags:
 - `-DryRun`: print planned commands without starting transcription
 - `-SkipExisting`: skip interview IDs that already have `data\workspace\<interview_id>\<interview_id>_dialogue_auto.txt`
 - `-ContinueOnError`: record failures and continue with the next file; the script still exits nonzero at the end if any file failed
+- `-FailureLogPath`: write the failure list to a JSON file for later review
 
 ## If something fails
 
