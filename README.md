@@ -306,6 +306,8 @@ If the target machine has a GPU, start by validating one short audio file first,
 For a step-by-step Windows GPU setup, see:
 
 - [docs/windows-gpu-deployment.md](docs/windows-gpu-deployment.md)
+- [docs/gpu-first-day-checklist.md](docs/gpu-first-day-checklist.md)
+- [scripts/batch-transcribe.ps1](scripts/batch-transcribe.ps1)
 
 ## What Changed To Improve Portability
 

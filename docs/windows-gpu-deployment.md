@@ -176,6 +176,10 @@ The key rule is:
 
 GTCoder does not currently provide a dedicated batch-transcription subcommand, so the practical way to batch process audio is to loop over files in PowerShell and call the existing CLI once per file.
 
+If you want a ready-to-run wrapper, use:
+
+- [../scripts/batch-transcribe.ps1](../scripts/batch-transcribe.ps1)
+
 Example batch script for `.m4a` files:
 
 ```powershell
@@ -236,6 +240,10 @@ Use these after a batch run to confirm:
 - indexes are updated
 - transcripts are visible to the project
 - there are no missing critical metadata fields
+
+For a condensed day-one validation flow, see:
+
+- [gpu-first-day-checklist.md](gpu-first-day-checklist.md)
 
 ## 13. Troubleshooting
 
