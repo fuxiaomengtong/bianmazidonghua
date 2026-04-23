@@ -5,7 +5,7 @@ GTCoder is a backend-first, human-led grounded theory coding workflow for interv
 It is designed for this staged pipeline:
 
 1. Audio or text ingest
-2. Transcript normalization into `访谈者 / 被访谈者`
+2. Transcript normalization into interviewer / respondent dialogue
 3. Human-confirmed transcript
 4. Open coding
 5. Human open revision
@@ -52,23 +52,23 @@ Those paths are ignored in `.gitignore`.
 
 ```text
 .
-├── cli.py
-├── pyproject.toml
-├── src/gtcoder/
-├── tests/
-├── resources/
-│   └── seeds/
-├── knowledge_wiki/
-│   ├── index.md
-│   ├── log.md
-│   ├── open_coding_standard_v2.md
-│   ├── axial_coding_standard_v2.md
-│   ├── selective_coding_standard_v2.md
-│   └── transcript_role_inference_rules.md
-└── data/
-    ├── inputs/      # local only, ignored
-    ├── indexes/     # local only, ignored
-    └── workspace/   # local only, ignored
+|- cli.py
+|- pyproject.toml
+|- src/gtcoder/
+|- tests/
+|- resources/
+|  \- seeds/
+|- knowledge_wiki/
+|  |- index.md
+|  |- log.md
+|  |- open_coding_standard_v2.md
+|  |- axial_coding_standard_v2.md
+|  |- selective_coding_standard_v2.md
+|  \- transcript_role_inference_rules.md
+\- data/
+   |- inputs/      # local only, ignored
+   |- indexes/     # local only, ignored
+   \- workspace/   # local only, ignored
 ```
 
 ## Requirements
