@@ -13,7 +13,8 @@ param(
     [int]$StartIndex = 1,
     [switch]$SkipOutline,
     [switch]$SkipExisting,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$ContinueOnError
 )
 
 Set-StrictMode -Version Latest
@@ -40,6 +41,7 @@ if (-not $files) {
 Push-Location $repoRoot
 try {
     $counter = $StartIndex
+    $failedItems = @()
     foreach ($file in $files) {
         $interviewId = "{0}_{1:D3}" -f $InterviewPrefix, $counter
         $interviewDir = Join-Path $repoRoot ("data\workspace\" + $interviewId)
@@ -80,24 +82,41 @@ try {
             continue
         }
 
-        if (-not $SkipOutline) {
-            & $PythonExe "cli.py" "ingest-outline" "--interview-id" $interviewId "--input" $OutlinePath
+        try {
+            if (-not $SkipOutline) {
+                & $PythonExe "cli.py" "ingest-outline" "--interview-id" $interviewId "--input" $OutlinePath
+                if ($LASTEXITCODE -ne 0) {
+                    throw "ingest-outline failed for $interviewId"
+                }
+            }
+
+            & $PythonExe "cli.py" "ingest-transcript" `
+                "--interview-id" $interviewId `
+                "--input" $file.FullName `
+                "--input-type" "audio" `
+                "--asr-model-size" $ModelSize `
+                "--asr-device" $Device `
+                "--asr-compute-type" $ComputeType `
+                "--asr-language" $Language
+
             if ($LASTEXITCODE -ne 0) {
-                throw "ingest-outline failed for $interviewId"
+                throw "ingest-transcript failed for $interviewId"
             }
         }
+        catch {
+            if (-not $ContinueOnError) {
+                throw
+            }
 
-        & $PythonExe "cli.py" "ingest-transcript" `
-            "--interview-id" $interviewId `
-            "--input" $file.FullName `
-            "--input-type" "audio" `
-            "--asr-model-size" $ModelSize `
-            "--asr-device" $Device `
-            "--asr-compute-type" $ComputeType `
-            "--asr-language" $Language
-
-        if ($LASTEXITCODE -ne 0) {
-            throw "ingest-transcript failed for $interviewId"
+            $failedItems += [pscustomobject]@{
+                interview_id = $interviewId
+                file = $file.FullName
+                error = $_.Exception.Message
+            }
+            Write-Host "Continuing after failure: $interviewId" -ForegroundColor Yellow
+            Write-Host ("  " + $_.Exception.Message)
+            $counter++
+            continue
         }
 
         $counter++
@@ -114,6 +133,20 @@ if ($DryRun) {
 else {
     Write-Host "Batch transcription finished." -ForegroundColor Green
 }
+
+if ($failedItems.Count -gt 0) {
+    Write-Host ""
+    Write-Host "Failed items:" -ForegroundColor Yellow
+    foreach ($failed in $failedItems) {
+        Write-Host ("  - " + $failed.interview_id + " :: " + $failed.error)
+        Write-Host ("    " + $failed.file)
+    }
+}
+
 Write-Host "Next checks:"
 Write-Host "  python cli.py status"
 Write-Host "  python cli.py doctor"
+
+if ($failedItems.Count -gt 0) {
+    exit 1
+}

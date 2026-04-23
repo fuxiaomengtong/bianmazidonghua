@@ -184,6 +184,7 @@ Useful optional flags:
 
 - `-DryRun` to print commands without executing them
 - `-SkipExisting` to skip interview IDs that already have a generated dialogue file
+- `-ContinueOnError` to record failures and keep processing the remaining files
 
 Example batch script for `.m4a` files:
 
@@ -222,6 +223,15 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -AudioDir "D:\interviews" `
   -OutlinePath "D:\path\to\outline.docx" `
   -DryRun
+```
+
+Continue through bad files but still fail the overall script at the end if any file failed:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
+  -AudioDir "D:\interviews" `
+  -OutlinePath "D:\path\to\outline.docx" `
+  -ContinueOnError
 ```
 
 ## 11. After Transcription
