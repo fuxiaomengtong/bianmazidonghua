@@ -128,7 +128,8 @@ python cli.py ingest-transcript `
   --asr-model-size small `
   --asr-device cuda `
   --asr-compute-type float16 `
-  --asr-language zh
+  --asr-language zh `
+  --outline-prior-strength weak
 ```
 
 Recommended validation order:
@@ -137,7 +138,8 @@ Recommended validation order:
 2. inspect the generated `*_asr_raw.txt`
 3. inspect the generated `*_dialogue_auto.txt`
 4. inspect the generated `*_dialogue_auto_segments.json`
-5. run `python cli.py doctor`
+5. inspect the generated `*_transcript_review_packet.md`
+6. run `python cli.py doctor`
 
 If VRAM is limited, you can lower model size before changing anything else.
 
@@ -152,6 +154,7 @@ These are operational starting points, not hard rules:
 --asr-device cuda
 --asr-compute-type float16
 --asr-language zh
+--outline-prior-strength weak
 ```
 
 ### If VRAM is tight
@@ -161,6 +164,7 @@ These are operational starting points, not hard rules:
 --asr-device cuda
 --asr-compute-type int8
 --asr-language zh
+--outline-prior-strength weak
 ```
 
 ### If the GPU is strong and the single-file check already passed
@@ -226,6 +230,7 @@ Preview a batch without running it:
 powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -AudioDir "D:\interviews" `
   -OutlinePath "D:\path\to\outline.docx" `
+  -OutlinePriorStrength "weak" `
   -DryRun
 ```
 
@@ -235,6 +240,7 @@ Continue through bad files but still fail the overall script at the end if any f
 powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -AudioDir "D:\interviews" `
   -OutlinePath "D:\path\to\outline.docx" `
+  -OutlinePriorStrength "weak" `
   -ContinueOnError
 ```
 
@@ -244,6 +250,7 @@ Write failures to a log file for the next morning:
 powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -AudioDir "D:\interviews" `
   -OutlinePath "D:\path\to\outline.docx" `
+  -OutlinePriorStrength "weak" `
   -ContinueOnError `
   -FailureLogPath ".\exports\batch-failures.json"
 ```
@@ -254,6 +261,7 @@ Write both failure and success summaries for overnight runs:
 powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -AudioDir "D:\interviews" `
   -OutlinePath "D:\path\to\outline.docx" `
+  -OutlinePriorStrength "weak" `
   -SkipExisting `
   -ContinueOnError `
   -FailureLogPath ".\exports\batch-failures.json" `
@@ -266,6 +274,7 @@ Resume a later batch from a higher interview index:
 powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -AudioDir "D:\interviews\batch-2" `
   -OutlinePath "D:\path\to\outline.docx" `
+  -OutlinePriorStrength "weak" `
   -InterviewPrefix "study" `
   -StartIndex 21 `
   -SkipExisting `
@@ -280,6 +289,7 @@ Run only one file type:
 powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -AudioDir "D:\interviews" `
   -OutlinePath "D:\path\to\outline.docx" `
+  -OutlinePriorStrength "weak" `
   -FilePattern "*.mp3"
 ```
 
@@ -288,8 +298,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
 Once a file has been transcribed:
 
 1. review `*_dialogue_auto.txt`
-2. manually create and confirm the human transcript
-3. continue the normal pipeline
+2. review `*_transcript_review_packet.md` for low-confidence role checks
+3. manually create and confirm the human transcript
+4. continue the normal pipeline
 
 Example:
 

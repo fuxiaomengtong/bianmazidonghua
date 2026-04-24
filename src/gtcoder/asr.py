@@ -10,6 +10,26 @@ from typing import Any
 
 LEGACY_LOCAL_FASTER_WHISPER_REPO = Path(r"D:\faster-whisper-master\faster-whisper-master")
 
+CONSERVATIVE_ASR_PROMPT = (
+    "这是中文半结构式访谈。请尽量保持原话，不要补全、改写或规范化说话内容。"
+    "仅在音频证据支持时识别提示术语。"
+)
+WEAK_TOPIC_WORDS = {
+    "影响",
+    "看法",
+    "经历",
+    "参与",
+    "态度",
+    "感受",
+    "关系",
+    "问题",
+    "时候",
+    "自己",
+    "觉得",
+    "一般",
+    "主要",
+}
+
 
 @dataclass(frozen=True)
 class AsrConfig:
@@ -100,8 +120,10 @@ def transcribe_audio(
     }
 
 
-def build_asr_hints(outline_payload: dict[str, Any] | None) -> dict[str, str]:
-    if not outline_payload:
+def build_asr_hints(outline_payload: dict[str, Any] | None, prior_strength: str = "weak") -> dict[str, str]:
+    if prior_strength not in {"off", "weak", "medium"}:
+        raise ValueError("outline prior strength must be one of: off, weak, medium")
+    if not outline_payload or prior_strength == "off":
         return {"initial_prompt": "", "hotwords": ""}
 
     question_texts: list[str] = []
@@ -122,6 +144,15 @@ def build_asr_hints(outline_payload: dict[str, Any] | None) -> dict[str, str]:
         if len(hotwords) >= 12:
             break
 
+    if prior_strength != "medium":
+        hotwords = [word for word in hotwords if _is_strong_glossary_term(word)]
+        terms = "、".join(hotwords[:8])
+        initial_prompt = CONSERVATIVE_ASR_PROMPT + (f" 可能出现的术语：{terms}。" if terms else "")
+        return {
+            "initial_prompt": initial_prompt[:200],
+            "hotwords": " ".join(hotwords[:12]),
+        }
+
     initial_prompt = ""
     if question_texts:
         initial_prompt = "访谈围绕这些问题展开：" + "；".join(question_texts)
@@ -130,3 +161,14 @@ def build_asr_hints(outline_payload: dict[str, Any] | None) -> dict[str, str]:
         "initial_prompt": initial_prompt[:200],
         "hotwords": " ".join(hotwords[:12]),
     }
+
+
+def _is_strong_glossary_term(term: str) -> bool:
+    stripped = term.strip()
+    if not stripped or stripped in WEAK_TOPIC_WORDS:
+        return False
+    if any(char.isascii() and char.isalnum() for char in stripped):
+        return True
+    if stripped in {"网暴", "网络暴力", "旁观者", "匿名", "校园墙", "人肉搜索", "开盒", "小红书", "抖音", "群聊"}:
+        return True
+    return len(stripped) <= 4

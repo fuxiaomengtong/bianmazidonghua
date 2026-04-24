@@ -10,6 +10,8 @@ param(
     [string]$Device = "cuda",
     [string]$ComputeType = "float16",
     [string]$Language = "zh",
+    [ValidateSet("off", "weak", "medium")]
+    [string]$OutlinePriorStrength = "weak",
     [int]$StartIndex = 1,
     [switch]$SkipOutline,
     [switch]$SkipExisting,
@@ -89,7 +91,8 @@ try {
             "--asr-model-size", $ModelSize,
             "--asr-device", $Device,
             "--asr-compute-type", $ComputeType,
-            "--asr-language", $Language
+            "--asr-language", $Language,
+            "--outline-prior-strength", $OutlinePriorStrength
         )
 
         if ($DryRun) {
@@ -116,7 +119,8 @@ try {
                 "--asr-model-size" $ModelSize `
                 "--asr-device" $Device `
                 "--asr-compute-type" $ComputeType `
-                "--asr-language" $Language
+                "--asr-language" $Language `
+                "--outline-prior-strength" $OutlinePriorStrength
 
             if ($LASTEXITCODE -ne 0) {
                 throw "ingest-transcript failed for $interviewId"

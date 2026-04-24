@@ -159,12 +159,19 @@ python cli.py ingest-transcript ^
   --asr-model-size tiny ^
   --asr-device cpu ^
   --asr-compute-type int8 ^
-  --asr-language zh
+  --asr-language zh ^
+  --outline-prior-strength weak
 ```
 
 For long interview audio on CPU, `tiny/int8/cpu` is the practical starting point.
 
 On a GPU machine, you can switch to a larger model and GPU device after confirming the local `faster-whisper` environment works.
+
+`--outline-prior-strength` controls how strongly the interview outline can influence transcript ingest:
+
+- `off`: no outline hints for ASR or transcript cleanup.
+- `weak`: default; conservative ASR glossary plus outline-guided role metadata.
+- `medium`: explicit opt-in for stronger outline prompting, mainly for controlled comparison.
 
 ### 4. Human confirm transcript
 
@@ -265,6 +272,7 @@ The outline layer is assistive only.
 Transcript ingest can also emit:
 
 - `dialogue_auto_segments.json`
+- `transcript_review_packet.md`
 
 Each segment can include:
 
@@ -272,6 +280,12 @@ Each segment can include:
 - `role_confidence`
 - `role_reason`
 - `matched_outline_topic`
+- `question_form_score`
+- `answer_form_score`
+- `outline_topic_score`
+- `speaker_turn_score`
+
+The review packet highlights low-confidence role decisions, outline-matched segments, and long same-role runs for faster human transcript confirmation.
 
 ## Wiki Layer
 
@@ -332,12 +346,14 @@ Common batch transcription patterns on a GPU machine:
 powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -AudioDir "D:\interviews" `
   -OutlinePath "D:\path\to\outline.docx" `
+  -OutlinePriorStrength "weak" `
   -DryRun
 
 # Continue a second batch from study_021
 powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -AudioDir "D:\interviews\batch-2" `
   -OutlinePath "D:\path\to\outline.docx" `
+  -OutlinePriorStrength "weak" `
   -InterviewPrefix "study" `
   -StartIndex 21 `
   -SkipExisting `

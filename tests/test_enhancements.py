@@ -418,12 +418,40 @@ class EnhancementTests(unittest.TestCase):
             "keyword_lexicon": ["平台", "QQ", "班级群", "同学", "被挂", "私信"],
         }
 
-        hints = build_asr_hints(payload)
+        hints = build_asr_hints(payload, prior_strength="medium")
 
         self.assertIn("访谈围绕这些问题展开", hints["initial_prompt"])
         self.assertIn("你平时主要用哪些平台", hints["initial_prompt"])
         self.assertIn("QQ", hints["hotwords"])
         self.assertIn("被挂", hints["hotwords"])
+
+    def test_build_asr_hints_weak_prior_avoids_full_outline_questions(self) -> None:
+        from gtcoder.asr import build_asr_hints
+
+        payload = {
+            "questions": [
+                {
+                    "question_id": "Q001",
+                    "question_text": "你平时主要用哪些平台？",
+                    "keywords": ["平台", "QQ", "班级群"],
+                    "expected_answer_focus": "平台经验",
+                }
+            ],
+            "keyword_lexicon": ["平台", "QQ", "班级群"],
+        }
+
+        hints = build_asr_hints(payload, prior_strength="weak")
+
+        self.assertIn("不要补全", hints["initial_prompt"])
+        self.assertNotIn("你平时主要用哪些平台", hints["initial_prompt"])
+        self.assertIn("QQ", hints["hotwords"])
+
+    def test_build_asr_hints_can_disable_outline_prior(self) -> None:
+        from gtcoder.asr import build_asr_hints
+
+        hints = build_asr_hints({"keyword_lexicon": ["QQ"], "questions": []}, prior_strength="off")
+
+        self.assertEqual(hints, {"initial_prompt": "", "hotwords": ""})
 
     def test_preserve_existing_transcript_context_keeps_outline_metadata(self) -> None:
         from gtcoder.main import _preserve_existing_transcript_context
@@ -486,6 +514,36 @@ class EnhancementTests(unittest.TestCase):
         self.assertEqual(segments[1]["speaker_role"], "被访谈者")
         self.assertEqual(segments[0]["matched_outline_topic"], "Q001")
         self.assertEqual(segments[2]["matched_outline_topic"], "Q002")
+
+    def test_build_transcript_review_packet_flags_low_confidence_and_outline_matches(self) -> None:
+        from gtcoder.dialogue import build_transcript_review_packet
+
+        packet = build_transcript_review_packet(
+            "study_001",
+            [
+                {
+                    "speaker_role": "访谈者",
+                    "raw_text": "你当时怎么看？",
+                    "role_confidence": 0.62,
+                    "role_reason": "outline_question_match",
+                    "matched_outline_topic": "Q002",
+                    "outline_topic_score": 2.0,
+                },
+                {
+                    "speaker_role": "被访谈者",
+                    "raw_text": "我觉得他们一直在群里说这个事。",
+                    "role_confidence": 0.9,
+                    "role_reason": "answer_prefix",
+                    "matched_outline_topic": "",
+                    "outline_topic_score": 0.0,
+                },
+            ],
+        )
+
+        self.assertIn("Transcript Review Packet: study_001", packet)
+        self.assertIn("Low Confidence Role Checks", packet)
+        self.assertIn("Outline-Matched Checks", packet)
+        self.assertIn("Q002", packet)
 
     def test_backfill_transcript_role_metadata_updates_legacy_rows(self) -> None:
         from gtcoder.main import backfill_transcript_guidance

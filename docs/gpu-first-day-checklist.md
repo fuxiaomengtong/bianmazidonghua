@@ -68,7 +68,8 @@ python cli.py ingest-transcript `
   --asr-model-size small `
   --asr-device cuda `
   --asr-compute-type float16 `
-  --asr-language zh
+  --asr-language zh `
+  --outline-prior-strength weak
 ```
 
 Expected:
@@ -102,7 +103,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
   -ModelSize "small" `
   -Device "cuda" `
   -ComputeType "float16" `
-  -Language "zh"
+  -Language "zh" `
+  -OutlinePriorStrength "weak"
 ```
 
 Useful optional flags:
@@ -110,6 +112,7 @@ Useful optional flags:
 - `-DryRun`: print planned commands without starting transcription
 - `-SkipExisting`: skip interview IDs that already have `data\workspace\<interview_id>\<interview_id>_dialogue_auto.txt`
 - `-ContinueOnError`: record failures and continue with the next file; the script still exits nonzero at the end if any file failed
+- `-OutlinePriorStrength`: default `weak`; use `off` for no-outline A/B checks
 - `-FailureLogPath`: write the failure list to a JSON file for later review
 - `-SuccessLogPath`: write the successful interview list to a JSON file for later review
 - `-FilePattern`: limit the batch to one extension or filename pattern

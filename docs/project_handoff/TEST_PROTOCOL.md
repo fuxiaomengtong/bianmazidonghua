@@ -1,0 +1,57 @@
+# Test Protocol
+
+## Always Run Before Claiming Completion
+
+```powershell
+python -m unittest tests.test_enhancements
+python cli.py lint-wiki
+python cli.py doctor
+git diff --check
+```
+
+## CLI Smoke Checks
+
+For transcript ingest changes:
+
+```powershell
+python cli.py ingest-transcript --help
+```
+
+Confirm `--outline-prior-strength {off,weak,medium}` appears.
+
+For batch transcription changes:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
+  -AudioDir . `
+  -OutlinePath README.md `
+  -DryRun `
+  -FilePattern "README.md" `
+  -OutlinePriorStrength off
+```
+
+Confirm the dry-run command includes `--outline-prior-strength off`.
+
+## GPU Machine First-Day Checks
+
+On the GPU computer, additionally run:
+
+```powershell
+nvidia-smi
+python -c "from faster_whisper import WhisperModel; print('ok')"
+python cli.py doctor
+```
+
+Then run one short audio file before any overnight batch.
+
+## Expected Non-Source Outputs
+
+These should normally remain untracked:
+
+- `data/`
+- `exports/`
+- `graphify-out/`
+- local audio files
+- generated Excel files
+- runtime wiki pages ignored by `.gitignore`
+
