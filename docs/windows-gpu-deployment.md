@@ -137,9 +137,10 @@ Recommended validation order:
 1. first confirm the command completes successfully
 2. inspect the generated `*_asr_raw.txt`
 3. inspect the generated `*_dialogue_auto.txt`
-4. inspect the generated `*_dialogue_auto_segments.json`
-5. inspect the generated `*_transcript_review_packet.md`
-6. run `python cli.py doctor`
+4. inspect the generated `*_dialogue_auto_full.md`
+5. inspect the generated organizer payload `*_dialogue_auto_segments.json`
+6. inspect the generated `*_transcript_review_packet.md`
+7. run `python cli.py doctor`
 
 If VRAM is limited, you can lower model size before changing anything else.
 
@@ -298,9 +299,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
 Once a file has been transcribed:
 
 1. review `*_dialogue_auto.txt`
-2. review `*_transcript_review_packet.md` for low-confidence role checks
-3. manually create and confirm the human transcript
-4. continue the normal pipeline
+2. review `*_dialogue_auto_full.md` for the complete machine-organized view
+3. review `*_transcript_review_packet.md` for risk-flagged role/ASR checks
+4. manually create and confirm the human transcript
+5. continue the normal pipeline
 
 Example:
 

@@ -271,11 +271,22 @@ The outline layer is assistive only.
 
 Transcript ingest can also emit:
 
+- `dialogue_auto_full.md`
 - `dialogue_auto_segments.json`
 - `transcript_review_packet.md`
 
+These files are the transcript organizer contract. The organizer is not a transcript rewriter:
+
+- It may split segments, infer speaker roles, add light punctuation, and flag risks.
+- It must preserve `asr_text` as the raw ASR/source wording.
+- It may put suspected corrections into `asr_suggestions`, but `applied` stays `false` until human confirmation.
+- It must not summarize, expand, theorize, normalize oral speech into essay prose, or inject outline wording into respondent speech.
+
 Each segment can include:
 
+- `segment_id`
+- `asr_text`
+- `clean_text`
 - `speaker_role`
 - `role_confidence`
 - `role_reason`
@@ -284,8 +295,12 @@ Each segment can include:
 - `answer_form_score`
 - `outline_topic_score`
 - `speaker_turn_score`
+- `risk_flags`
+- `needs_human_review`
+- `review_reason`
+- `asr_suggestions`
 
-The review packet highlights low-confidence role decisions, outline-matched segments, and long same-role runs for faster human transcript confirmation.
+The review packet is a filtered view over `risk_flags`; `dialogue_auto_full.md` remains the complete machine-organized view for global context.
 
 ## Wiki Layer
 

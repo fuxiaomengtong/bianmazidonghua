@@ -77,7 +77,9 @@ Expected:
 - the command finishes without import/runtime errors
 - a transcript text file is generated
 - a dialogue-normalized file is generated
-- a dialogue segment metadata JSON is generated
+- a complete `*_dialogue_auto_full.md` machine-organized view is generated
+- an organizer payload `*_dialogue_auto_segments.json` is generated
+- a risk-filtered `*_transcript_review_packet.md` is generated
 
 ## 8. Run project health checks
 

@@ -545,6 +545,93 @@ class EnhancementTests(unittest.TestCase):
         self.assertIn("Outline-Matched Checks", packet)
         self.assertIn("Q002", packet)
 
+    def test_transcript_organizer_payload_preserves_raw_and_flags_review_risks(self) -> None:
+        from gtcoder.dialogue import build_transcript_organizer_payload, infer_dialogue_segments
+
+        segments = infer_dialogue_segments(
+            "你刚刚问我有没有经历过，我觉得是有的。\n"
+            "我觉得当时他们在群里一直说他。\n"
+        )
+
+        payload = build_transcript_organizer_payload(
+            "study_001",
+            segments,
+            outline_prior_strength="weak",
+        )
+
+        self.assertEqual(payload["metadata"]["organizer_contract_version"], "v1")
+        self.assertEqual(payload["metadata"]["organizer_method"], "heuristic_fallback")
+        self.assertEqual(payload["metadata"]["raw_preservation_mode"], "strict")
+        first_segment = payload["segments"][0]
+        self.assertEqual(first_segment["segment_id"], "seg_001")
+        self.assertEqual(first_segment["asr_text"], "你刚刚问我有没有经历过，我觉得是有的。")
+        self.assertEqual(first_segment["clean_text"], "你刚刚问我有没有经历过，我觉得是有的。")
+        self.assertIn("possible_interviewee_restates_question", first_segment["risk_flags"])
+        self.assertTrue(first_segment["needs_human_review"])
+        self.assertEqual(first_segment["review_reason"], first_segment["risk_flags"])
+
+    def test_transcript_review_packet_uses_risk_flags_not_full_transcript(self) -> None:
+        from gtcoder.dialogue import build_transcript_review_packet
+
+        packet = build_transcript_review_packet(
+            "study_001",
+            [
+                {
+                    "segment_id": "seg_001",
+                    "speaker_role": "被访谈者",
+                    "asr_text": "你刚刚问我有没有经历过，我觉得是有的。",
+                    "clean_text": "你刚刚问我有没有经历过，我觉得是有的。",
+                    "role_confidence": 0.86,
+                    "role_reason": "answer_prefix",
+                    "matched_outline_topic": "",
+                    "outline_topic_score": 0.0,
+                    "risk_flags": ["possible_interviewee_restates_question"],
+                    "needs_human_review": True,
+                },
+                {
+                    "segment_id": "seg_002",
+                    "speaker_role": "被访谈者",
+                    "asr_text": "我觉得当时他们在群里一直说他。",
+                    "clean_text": "我觉得当时他们在群里一直说他。",
+                    "role_confidence": 0.91,
+                    "role_reason": "answer_prefix",
+                    "matched_outline_topic": "",
+                    "outline_topic_score": 0.0,
+                    "risk_flags": [],
+                    "needs_human_review": False,
+                },
+            ],
+        )
+
+        self.assertIn("possible_interviewee_restates_question", packet)
+        self.assertIn("你刚刚问我有没有经历过", packet)
+        self.assertNotIn("我觉得当时他们在群里一直说他。", packet)
+
+    def test_dialogue_auto_full_markdown_keeps_complete_machine_view(self) -> None:
+        from gtcoder.dialogue import build_dialogue_auto_full_markdown, build_transcript_organizer_payload
+
+        payload = build_transcript_organizer_payload(
+            "study_001",
+            [
+                {
+                    "speaker_role": "访谈者",
+                    "raw_text": "那你当时怎么看？",
+                    "role_confidence": 0.92,
+                    "role_reason": "question_form",
+                    "matched_outline_topic": "Q001",
+                    "outline_topic_score": 0.4,
+                }
+            ],
+            outline_prior_strength="weak",
+        )
+
+        markdown = build_dialogue_auto_full_markdown(payload)
+
+        self.assertIn("Dialogue Auto Full: study_001", markdown)
+        self.assertIn("seg_001", markdown)
+        self.assertIn("ASR: 那你当时怎么看？", markdown)
+        self.assertIn("Clean: 那你当时怎么看？", markdown)
+
     def test_backfill_transcript_role_metadata_updates_legacy_rows(self) -> None:
         from gtcoder.main import backfill_transcript_guidance
 
@@ -579,6 +666,10 @@ class EnhancementTests(unittest.TestCase):
         transcript = self.store.transcripts()[0]
         self.assertEqual(transcript["role_inference_status"], "heuristic_only")
         self.assertTrue(Path(transcript["dialogue_auto_segments_path"]).exists())
+        self.assertTrue(Path(transcript["dialogue_auto_full_path"]).exists())
+        segment_payload = json.loads(Path(transcript["dialogue_auto_segments_path"]).read_text(encoding="utf-8"))
+        self.assertEqual(segment_payload["metadata"]["organizer_contract_version"], "v1")
+        self.assertIn("segments", segment_payload)
 
     def test_refresh_state_files_backfills_missing_state_files_for_legacy_workspace(self) -> None:
         from gtcoder.state import refresh_state_files

@@ -39,7 +39,15 @@ from .coding import (
     write_selective_xlsx,
 )
 from .doctor import run_project_doctor
-from .dialogue import build_transcript_review_packet, extract_confirmed_segments, infer_dialogue_segments, normalize_dialogue, read_text_with_fallback
+from .dialogue import (
+    build_dialogue_auto_full_markdown,
+    build_transcript_organizer_payload,
+    build_transcript_review_packet,
+    extract_confirmed_segments,
+    infer_dialogue_segments,
+    normalize_dialogue,
+    read_text_with_fallback,
+)
 from .outline import load_outline_payload, read_outline_text
 from .paths import AppPaths
 from .state import refresh_state_files
@@ -128,6 +136,7 @@ def _build_transcript_item(args: argparse.Namespace, raw_target: Path, dialogue_
         "raw_input_type": args.input_type,
         "raw_file_path": str(raw_target),
         "dialogue_auto_path": str(dialogue_auto_path),
+        "dialogue_auto_full_path": "",
         "dialogue_auto_segments_path": "",
         "transcript_review_packet_path": "",
         "dialogue_human_path": "",
@@ -187,6 +196,29 @@ def _write_transcript_review_packet(interview_id: str, interview_dir: Path, dial
     return review_packet_path
 
 
+def _write_transcript_organizer_outputs(
+    interview_id: str,
+    interview_dir: Path,
+    dialogue_segments: list[dict[str, Any]],
+    outline_prior_strength: str,
+) -> tuple[Path, Path, Path]:
+    organizer_payload = build_transcript_organizer_payload(
+        interview_id,
+        dialogue_segments,
+        outline_prior_strength=outline_prior_strength,
+    )
+    dialogue_auto_segments_path = interview_dir / f"{interview_id}_dialogue_auto_segments.json"
+    dialogue_auto_full_path = interview_dir / f"{interview_id}_dialogue_auto_full.md"
+    transcript_review_packet_path = interview_dir / f"{interview_id}_transcript_review_packet.md"
+    save_json(dialogue_auto_segments_path, organizer_payload)
+    dialogue_auto_full_path.write_text(build_dialogue_auto_full_markdown(organizer_payload), encoding="utf-8")
+    transcript_review_packet_path.write_text(
+        build_transcript_review_packet(interview_id, organizer_payload["segments"]),
+        encoding="utf-8",
+    )
+    return dialogue_auto_segments_path, dialogue_auto_full_path, transcript_review_packet_path
+
+
 def backfill_transcript_guidance(paths: AppPaths, store: IndexStore, interview_id: str | None = None) -> int:
     updated = 0
     transcript_rows = store.transcripts()
@@ -205,13 +237,18 @@ def backfill_transcript_guidance(paths: AppPaths, store: IndexStore, interview_i
         outline_payload = _load_attached_outline_payload(row)
         dialogue_text = read_text_with_fallback(dialogue_auto_path)
         segments = infer_dialogue_segments(dialogue_text, outline_payload=outline_payload)
-        segments_path = dialogue_auto_path.with_name(f"{current_interview_id}_dialogue_auto_segments.json")
-        save_json(segments_path, segments)
-        review_packet_path = _write_transcript_review_packet(current_interview_id, dialogue_auto_path.parent, segments)
+        outline_prior_strength = str(row.get("outline_prior_strength") or "weak")
+        segments_path, full_path, review_packet_path = _write_transcript_organizer_outputs(
+            current_interview_id,
+            dialogue_auto_path.parent,
+            segments,
+            outline_prior_strength,
+        )
 
         updated_row = {
             **row,
             "dialogue_auto_segments_path": str(segments_path),
+            "dialogue_auto_full_path": str(full_path),
             "transcript_review_packet_path": str(review_packet_path),
             "outline_guided_dialogue_used": bool(outline_payload),
             "role_inference_status": "outline_guided" if outline_payload else "heuristic_only",
@@ -293,16 +330,20 @@ def cmd_ingest_transcript(args: argparse.Namespace) -> None:
         raw_text = read_text_with_fallback(asr_transcript_path)
         dialogue_text, dialogue_segments = normalize_dialogue(raw_text, outline_payload=outline_payload, return_metadata=True)
         dialogue_auto_path = interview_dir / f"{args.interview_id}_dialogue_auto.txt"
-        dialogue_auto_segments_path = interview_dir / f"{args.interview_id}_dialogue_auto_segments.json"
         dialogue_auto_path.write_text(dialogue_text, encoding="utf-8")
-        save_json(dialogue_auto_segments_path, dialogue_segments)
-        transcript_review_packet_path = _write_transcript_review_packet(args.interview_id, interview_dir, dialogue_segments)
+        dialogue_auto_segments_path, dialogue_auto_full_path, transcript_review_packet_path = _write_transcript_organizer_outputs(
+            args.interview_id,
+            interview_dir,
+            dialogue_segments,
+            args.outline_prior_strength,
+        )
 
         transcript_item = _preserve_existing_transcript_context(
             existing,
             {**existing, **_build_transcript_item(args, raw_target, dialogue_auto_path)},
         )
         transcript_item["dialogue_auto_segments_path"] = str(dialogue_auto_segments_path)
+        transcript_item["dialogue_auto_full_path"] = str(dialogue_auto_full_path)
         transcript_item["transcript_review_packet_path"] = str(transcript_review_packet_path)
         transcript_item["asr_transcript_path"] = str(asr_transcript_path)
         transcript_item["asr_segments_path"] = str(asr_segments_path)
@@ -317,15 +358,19 @@ def cmd_ingest_transcript(args: argparse.Namespace) -> None:
         raw_text = read_text_with_fallback(input_path)
         dialogue_text, dialogue_segments = normalize_dialogue(raw_text, outline_payload=outline_payload, return_metadata=True)
         dialogue_auto_path = interview_dir / f"{args.interview_id}_dialogue_auto.txt"
-        dialogue_auto_segments_path = interview_dir / f"{args.interview_id}_dialogue_auto_segments.json"
         dialogue_auto_path.write_text(dialogue_text, encoding="utf-8")
-        save_json(dialogue_auto_segments_path, dialogue_segments)
-        transcript_review_packet_path = _write_transcript_review_packet(args.interview_id, interview_dir, dialogue_segments)
+        dialogue_auto_segments_path, dialogue_auto_full_path, transcript_review_packet_path = _write_transcript_organizer_outputs(
+            args.interview_id,
+            interview_dir,
+            dialogue_segments,
+            args.outline_prior_strength,
+        )
         transcript_item = _preserve_existing_transcript_context(
             existing,
             {**existing, **_build_transcript_item(args, raw_target, dialogue_auto_path)},
         )
         transcript_item["dialogue_auto_segments_path"] = str(dialogue_auto_segments_path)
+        transcript_item["dialogue_auto_full_path"] = str(dialogue_auto_full_path)
         transcript_item["transcript_review_packet_path"] = str(transcript_review_packet_path)
         transcript_item["outline_guided_asr_used"] = False
         transcript_item["outline_guided_dialogue_used"] = bool(outline_payload)

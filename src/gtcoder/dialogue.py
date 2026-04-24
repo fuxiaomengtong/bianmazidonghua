@@ -10,6 +10,22 @@ from .outline import match_outline_question
 INTERVIEWER = "\u8bbf\u8c08\u8005"
 RESPONDENT = "\u88ab\u8bbf\u8c08\u8005"
 ROLE_SEPARATOR = "\uff1a"
+ORGANIZER_CONTRACT_VERSION = "v1"
+ORGANIZER_METHOD_HEURISTIC = "heuristic_fallback"
+RAW_PRESERVATION_MODE_STRICT = "strict"
+
+RISK_FLAG_VALUES = {
+    "low_role_confidence",
+    "speaker_role_uncertain",
+    "possible_interviewer_followup",
+    "possible_interviewee_restates_question",
+    "outline_topic_match_role_uncertain",
+    "possible_asr_error",
+    "long_segment",
+    "long_same_role_run",
+    "question_form_but_interviewee",
+    "first_person_answer_but_interviewer",
+}
 
 _INTERVIEWER_NAMES = (
     INTERVIEWER,
@@ -146,7 +162,7 @@ def infer_dialogue_segments(raw_text: str, outline_payload: dict[str, Any] | Non
         pending_role = inferred["speaker_role"]
         segments.append(inferred)
 
-    return segments
+    return [_with_organizer_fields(segment, index) for index, segment in enumerate(segments, start=1)]
 
 
 def normalize_dialogue(
@@ -166,6 +182,67 @@ def normalize_dialogue(
     return dialogue_text
 
 
+def build_transcript_organizer_payload(
+    interview_id: str,
+    segments: list[dict[str, Any]],
+    outline_prior_strength: str = "weak",
+    organizer_method: str = ORGANIZER_METHOD_HEURISTIC,
+    organizer_provider: str | None = None,
+    organizer_model: str | None = None,
+) -> dict[str, Any]:
+    normalized_segments = [
+        _with_organizer_fields(segment, index)
+        for index, segment in enumerate(segments, start=1)
+    ]
+    return {
+        "metadata": {
+            "interview_id": interview_id,
+            "organizer_contract_version": ORGANIZER_CONTRACT_VERSION,
+            "organizer_method": organizer_method,
+            "organizer_provider": organizer_provider,
+            "organizer_model": organizer_model,
+            "raw_preservation_mode": RAW_PRESERVATION_MODE_STRICT,
+            "outline_prior_strength": outline_prior_strength,
+        },
+        "segments": normalized_segments,
+    }
+
+
+def build_dialogue_auto_full_markdown(payload: dict[str, Any]) -> str:
+    metadata = payload.get("metadata", {})
+    interview_id = str(metadata.get("interview_id", ""))
+    lines = [
+        f"# Dialogue Auto Full: {interview_id}",
+        "",
+        "## Organizer Contract",
+        "",
+        f"- Contract version: {metadata.get('organizer_contract_version', '')}",
+        f"- Organizer method: {metadata.get('organizer_method', '')}",
+        f"- Raw preservation mode: {metadata.get('raw_preservation_mode', '')}",
+        f"- Outline prior strength: {metadata.get('outline_prior_strength', '')}",
+        "",
+        "## Segments",
+        "",
+    ]
+    for segment in payload.get("segments", []):
+        risk_flags = ", ".join(segment.get("risk_flags", [])) or "none"
+        lines.extend(
+            [
+                f"### {segment.get('segment_id', '')}",
+                "",
+                f"- Time: {_format_time_value(segment.get('start'))}-{_format_time_value(segment.get('end'))}",
+                f"- Auto Role: {segment.get('speaker_role', '')}",
+                f"- Confidence: {segment.get('role_confidence', '')}",
+                f"- Risk: {risk_flags}",
+                f"- Matched outline topic: {segment.get('matched_outline_topic', '')}",
+                f"- ASR: {segment.get('asr_text', '')}",
+                f"- Clean: {segment.get('clean_text', '')}",
+                "",
+            ]
+        )
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def extract_confirmed_segments(dialogue_text: str) -> list[dict[str, str]]:
     segments: list[dict[str, str]] = []
     for raw_line in dialogue_text.splitlines():
@@ -182,9 +259,18 @@ def extract_confirmed_segments(dialogue_text: str) -> list[dict[str, str]]:
 
 
 def build_transcript_review_packet(interview_id: str, segments: list[dict[str, Any]]) -> str:
-    low_confidence = [segment for segment in segments if float(segment.get("role_confidence", 1.0) or 0.0) < 0.7]
-    outline_matches = [segment for segment in segments if str(segment.get("matched_outline_topic", "")).strip()]
-    long_same_role_runs = _long_same_role_runs(segments)
+    normalized_segments = [
+        _with_organizer_fields(segment, index)
+        for index, segment in enumerate(segments, start=1)
+    ]
+    review_segments = [segment for segment in normalized_segments if segment.get("needs_human_review")]
+    low_confidence = [segment for segment in normalized_segments if "low_role_confidence" in segment.get("risk_flags", [])]
+    outline_matches = [
+        segment
+        for segment in normalized_segments
+        if "outline_topic_match_role_uncertain" in segment.get("risk_flags", [])
+    ]
+    long_same_role_runs = _long_same_role_runs(normalized_segments)
 
     lines = [
         f"# Transcript Review Packet: {interview_id}",
@@ -195,9 +281,20 @@ def build_transcript_review_packet(interview_id: str, segments: list[dict[str, A
         "- The interview outline is a soft prior only; outline_topic_score is not role truth.",
         "- Keep ASR wording conservative and preserve uncertainty for human review.",
         "",
-        "## Low Confidence Role Checks",
+        f"## Risk Flag Checks ({len(review_segments)} segments)",
         "",
     ]
+    if not review_segments:
+        lines.append("- No risk-flagged segments found.")
+    else:
+        for index, segment in enumerate(review_segments, start=1):
+            lines.extend(_format_segment_check(index, segment))
+
+    lines.extend([
+        "",
+        "## Low Confidence Role Checks",
+        "",
+    ])
     if not low_confidence:
         lines.append("- No low-confidence role segments found.")
     else:
@@ -223,11 +320,14 @@ def build_transcript_review_packet(interview_id: str, segments: list[dict[str, A
 
 def _format_segment_check(index: int, segment: dict[str, Any]) -> list[str]:
     return [
-        f"### {index}. {segment.get('speaker_role', '')}",
+        f"### {index}. {segment.get('segment_id', '') or segment.get('speaker_role', '')}",
         "",
-        f"- Text: {segment.get('raw_text', '')}",
+        f"- Text: {segment.get('clean_text') or segment.get('raw_text', '')}",
+        f"- ASR: {segment.get('asr_text') or segment.get('raw_text', '')}",
+        f"- Auto role: {segment.get('speaker_role', '')}",
         f"- Confidence: {segment.get('role_confidence', '')}",
         f"- Reason: {segment.get('role_reason', '')}",
+        f"- Risk flags: {', '.join(segment.get('risk_flags', [])) or 'none'}",
         f"- Matched outline topic: {segment.get('matched_outline_topic', '')}",
         f"- Scores: question_form={segment.get('question_form_score', '')}; answer_form={segment.get('answer_form_score', '')}; outline_topic={segment.get('outline_topic_score', '')}; speaker_turn={segment.get('speaker_turn_score', '')}",
         "",
@@ -322,3 +422,92 @@ def _infer_role(line: str, pending_role: str, outline_payload: dict[str, Any] | 
         "outline_topic_score": round(outline_topic_score, 2),
         "speaker_turn_score": round(speaker_turn_score, 2),
     }
+
+
+def _with_organizer_fields(segment: dict[str, Any], index: int) -> dict[str, Any]:
+    enriched = dict(segment)
+    raw_text = str(enriched.get("asr_text") or enriched.get("raw_text") or enriched.get("clean_text") or "").strip()
+    clean_text = str(enriched.get("clean_text") or enriched.get("raw_text") or raw_text).strip()
+    enriched["segment_id"] = str(enriched.get("segment_id") or f"seg_{index:03d}")
+    enriched["asr_text"] = raw_text
+    enriched["clean_text"] = clean_text
+    enriched["raw_text"] = clean_text
+    enriched.setdefault("start", None)
+    enriched.setdefault("end", None)
+    enriched["raw_preservation_mode"] = RAW_PRESERVATION_MODE_STRICT
+    enriched["asr_suggestions"] = list(enriched.get("asr_suggestions") or _build_asr_suggestions(raw_text))
+    risk_flags = list(enriched.get("risk_flags") or _derive_risk_flags(enriched))
+    enriched["risk_flags"] = [flag for flag in risk_flags if flag in RISK_FLAG_VALUES]
+    enriched["needs_human_review"] = bool(enriched.get("needs_human_review") or enriched["risk_flags"])
+    enriched["review_reason"] = list(enriched.get("review_reason") or enriched["risk_flags"])
+    return enriched
+
+
+def _derive_risk_flags(segment: dict[str, Any]) -> list[str]:
+    flags: list[str] = []
+    text = str(segment.get("clean_text") or segment.get("asr_text") or segment.get("raw_text") or "")
+    role = str(segment.get("speaker_role", ""))
+    confidence = float(segment.get("role_confidence", 1.0) or 0.0)
+    question_form_score = float(segment.get("question_form_score", 0.0) or 0.0)
+    answer_form_score = float(segment.get("answer_form_score", 0.0) or 0.0)
+    matched_outline_topic = str(segment.get("matched_outline_topic", "")).strip()
+
+    if confidence < 0.75:
+        flags.append("low_role_confidence")
+    if role.lower() in {"uncertain", "unknown"} or role in {"不确定", "未知"}:
+        flags.append("speaker_role_uncertain")
+    if _looks_like_interviewee_restates_question(text):
+        flags.append("possible_interviewee_restates_question")
+    if matched_outline_topic and confidence < 0.8:
+        flags.append("outline_topic_match_role_uncertain")
+    if len(text) > 120:
+        flags.append("long_segment")
+    if segment.get("asr_suggestions"):
+        flags.append("possible_asr_error")
+    if role == RESPONDENT and (question_form_score > answer_form_score or text.endswith(("?", "？"))):
+        flags.append("question_form_but_interviewee")
+    if role == INTERVIEWER and (answer_form_score > 0 or text.startswith(("我", "我们"))):
+        flags.append("first_person_answer_but_interviewer")
+
+    return flags
+
+
+def _looks_like_interviewee_restates_question(text: str) -> bool:
+    return any(
+        marker in text
+        for marker in (
+            "你刚刚问我",
+            "你刚才问我",
+            "你问我",
+            "刚刚问",
+            "刚才问",
+        )
+    )
+
+
+def _build_asr_suggestions(text: str) -> list[dict[str, Any]]:
+    suggestions: list[dict[str, Any]] = []
+    replacements = {
+        "校园强": "校园墙",
+    }
+    for span, suggestion in replacements.items():
+        if span in text:
+            suggestions.append(
+                {
+                    "span": span,
+                    "suggestion": suggestion,
+                    "reason": "glossary_near_match",
+                    "confidence": 0.72,
+                    "applied": False,
+                }
+            )
+    return suggestions
+
+
+def _format_time_value(value: Any) -> str:
+    if value in (None, ""):
+        return ""
+    try:
+        return f"{float(value):.2f}"
+    except (TypeError, ValueError):
+        return str(value)

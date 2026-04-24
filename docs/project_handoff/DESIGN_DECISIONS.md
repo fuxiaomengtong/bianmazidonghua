@@ -24,6 +24,12 @@ Decision: generate `*_transcript_review_packet.md` now, defer full transcript di
 
 Reason: the immediate bottleneck is human transcript confirmation on the GPU machine. Review packets lower review cost without introducing a heavier learning loop too early.
 
+## Transcript Organizer, Not Rewriter
+
+Decision: transcript preprocessing uses an organizer contract, not a rewrite contract. It writes `*_dialogue_auto_full.md`, `*_dialogue_auto_segments.json`, and `*_transcript_review_packet.md`.
+
+Reason: LLMs are useful for segmentation, role judgment, and risk marking, but they must not summarize, expand, theorize, normalize oral speech, or inject outline wording into respondent speech. `asr_text` is preserved as source wording; suspected corrections stay in `asr_suggestions` with `applied: false` until human confirmation.
+
 ## Diff Is Not Automatically Learning
 
 Decision: open/axial/selective diffs generate learning review drafts, and only human-approved rows become stable few-shot/style anchors.
@@ -41,4 +47,3 @@ Reason: across multiple real interviews, grounded theory work needs memoing and 
 Decision: do not add speaker diarization at this stage.
 
 Reason: the current need is safer ASR and lower-cost human transcript confirmation. Diarization can be evaluated later if role errors remain expensive.
-

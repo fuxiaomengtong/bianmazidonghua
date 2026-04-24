@@ -31,7 +31,8 @@ The raw material handling layer was hardened:
 - Default is `weak`.
 - Weak ASR mode uses a conservative prompt and strong glossary terms instead of full outline questions.
 - Transcript role metadata now separates `question_form_score`, `answer_form_score`, `outline_topic_score`, and `speaker_turn_score`.
-- Each transcript ingest writes `*_transcript_review_packet.md`.
+- Each transcript ingest writes `*_dialogue_auto_full.md`, organizer payload `*_dialogue_auto_segments.json`, and `*_transcript_review_packet.md`.
+- Transcript organizer contract v1 is in place: `asr_text` is preserved, `clean_text` is only lightly organized, `risk_flags` drive review packet inclusion, and ASR suggestions are not auto-applied.
 - Batch transcription supports `-OutlinePriorStrength`.
 
 ## Current Real-Data Status
@@ -43,4 +44,3 @@ Do not assume real interviews have completed the human-confirmed coding chain un
 ## Known Local-Only State
 
 Local `data/`, `exports/`, `graphify-out/`, audio files, generated Excel files, and wiki runtime pages are not portable source files.
-

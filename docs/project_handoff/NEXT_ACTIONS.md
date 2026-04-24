@@ -30,8 +30,11 @@ python cli.py ingest-transcript `
 
 - `*_asr_raw.txt`
 - `*_dialogue_auto.txt`
+- `*_dialogue_auto_full.md`
 - `*_dialogue_auto_segments.json`
 - `*_transcript_review_packet.md`
+
+`*_dialogue_auto_full.md` is the complete machine-organized view. `*_transcript_review_packet.md` is the risk-filtered checklist. If they disagree, preserve the raw ASR/source wording and resolve only in the human transcript.
 
 6. For A/B checks, rerun a short file once with:
 
@@ -73,4 +76,3 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
 - Do not start axial coding from unconfirmed open codes.
 - Do not start selective coding from demo-only axial materials.
 - Do not promote unreviewed learning-review rows into few-shot anchors.
-

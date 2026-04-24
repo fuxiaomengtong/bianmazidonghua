@@ -18,12 +18,13 @@ Project summary:
 GTCoder is a backend-first, human-led grounded theory coding workflow for interview materials. It must preserve auto/human/diff artifacts, enforce human confirmation gates, and keep the interview outline as a soft prior only.
 
 Current priority:
-Run real interview ASR and transcript confirmation on the GPU / second computer, using `--outline-prior-strength weak` by default. Inspect `asr_raw`, `dialogue_auto`, `dialogue_auto_segments`, and `transcript_review_packet` before confirming transcripts.
+Run real interview ASR and transcript confirmation on the GPU / second computer, using `--outline-prior-strength weak` by default. Inspect `asr_raw`, `dialogue_auto`, `dialogue_auto_full`, `dialogue_auto_segments`, and `transcript_review_packet` before confirming transcripts.
 
 Hard constraints:
 - Do not commit local data, audio, Excel outputs, graphify outputs, or generated workspace state.
 - Do not treat outline topic matches as speaker-role truth.
 - Do not allow ASR prompts to rewrite, supplement, or normalize interview speech.
+- Treat LLM transcript work as organizer work only: segment, judge role, add light punctuation, flag risks, and suggest ASR fixes without applying them. Never summarize, expand, theorize, or inject outline wording into respondent speech.
 - Do not run open coding before transcript_human exists.
 - Do not run axial coding before open_human exists.
 - Do not run selective coding before axial_human exists.
@@ -39,4 +40,3 @@ python cli.py lint-wiki
 python cli.py doctor
 git diff --check
 ```
-

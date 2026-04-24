@@ -46,7 +46,7 @@ It supports this chain:
 - Open coding generator: style-aware, few-shot supported, grounded in human-confirmed transcript.
 - Axial coding generator: mechanism-first, reads human-confirmed open codes.
 - Selective coding generator: storyline-candidate oriented, reads human-confirmed axial/open materials.
-- Transcript preprocessing generator: ASR + dialogue normalization + role inference metadata, always requiring human confirmation before coding.
+- Transcript preprocessing generator: ASR + transcript organizer contract + role/risk metadata, always requiring human confirmation before coding. It writes both a complete machine view and a risk-filtered review packet.
 
 ## Established Decisions
 
@@ -56,6 +56,7 @@ It supports this chain:
 - `diff` is not automatically learning material.
 - `learning_review` gates whether a diff case can become a stable few-shot/style anchor.
 - Demo/sample materials must not be counted as real study corpus coverage.
+- Transcript LLM work is organizer work, not rewriter work: preserve `asr_text`, keep suspected corrections in `asr_suggestions`, and only let `transcript_human` become trusted material.
 
 ## Do Not Do
 
@@ -64,4 +65,3 @@ It supports this chain:
 - Do not treat outline topic matching as speaker-role truth.
 - Do not bypass human confirmation gates.
 - Do not make the wiki learn from unreviewed diffs when learning review exists.
-
