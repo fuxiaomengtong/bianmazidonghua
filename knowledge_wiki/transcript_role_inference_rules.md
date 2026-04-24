@@ -7,6 +7,11 @@
 - Do not force respondent answers into fixed slots from the outline.
 - Use outline signals only to improve ASR hints, interviewer-question detection, and human review focus.
 
+## Current Strategy
+
+- Treat the outline as advisory metadata, not as a script.
+- Prefer preserving uncertain material for human review over forcing a brittle role split.
+
 ## Interviewer Cues
 
 - Question punctuation, explicit question framing, and short prompts usually point to `访谈者`.

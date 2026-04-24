@@ -98,6 +98,21 @@ class AppPaths:
     def storyline_candidates_path(self) -> Path:
         return self.wiki_dir / "current_storyline_candidates.md"
 
+    def cross_interview_comparisons_path(self) -> Path:
+        return self.wiki_dir / "cross_interview_comparisons.md"
+
+    def category_evolution_memos_path(self) -> Path:
+        return self.wiki_dir / "category_evolution_memos.md"
+
+    def negative_cases_path(self) -> Path:
+        return self.wiki_dir / "negative_cases.md"
+
+    def saturation_tracker_path(self) -> Path:
+        return self.wiki_dir / "saturation_tracker.md"
+
+    def researcher_decisions_path(self) -> Path:
+        return self.wiki_dir / "researcher_decisions.md"
+
     def few_shot_cases_path(self) -> Path:
         return self.wiki_dir / "few_shot_cases.md"
 

@@ -184,7 +184,10 @@ python cli.py prepare-open-review --interview-id study_001
 ```bash
 python cli.py confirm-open --interview-id study_001 --human-file path\to\study_001_open_human.xlsx
 python cli.py diff-open --interview-id study_001
+python cli.py confirm-learning-review --stage open --artifact-id study_001 --human-file path\to\open_learning_review_human_study_001.xlsx
 ```
+
+`diff-open` now creates both the normal diff and a learning-review draft. Fill `human_learning_decision` before promoting cases into stable few-shot anchors.
 
 ### 7. Continue to axial and selective
 
@@ -192,11 +195,13 @@ python cli.py diff-open --interview-id study_001
 python cli.py generate-axial --round-id round1
 python cli.py confirm-axial --round-id round1 --human-file path\to\axial_codes_human_round1.xlsx
 python cli.py diff-axial --round-id round1
+python cli.py confirm-learning-review --stage axial --artifact-id round1 --human-file path\to\axial_learning_review_human_round1.xlsx
 
 python cli.py generate-selective --round-id round1
 python cli.py prepare-selective-review --round-id round1
 python cli.py confirm-selective --round-id round1 --human-file path\to\selective_codes_human_round1.xlsx
 python cli.py diff-selective --round-id round1
+python cli.py confirm-learning-review --stage selective --artifact-id round1 --human-file path\to\selective_learning_review_human_round1.xlsx
 ```
 
 ## Command Reference
@@ -212,16 +217,19 @@ python cli.py generate-open --interview-id <id>
 python cli.py prepare-open-review --interview-id <id>
 python cli.py confirm-open --interview-id <id> --human-file <xlsx>
 python cli.py diff-open --interview-id <id>
+python cli.py confirm-learning-review --stage open --artifact-id <id> --human-file <xlsx>
 
 python cli.py generate-axial --round-id <round>
 python cli.py confirm-axial --round-id <round> --human-file <xlsx>
 python cli.py diff-axial --round-id <round>
+python cli.py confirm-learning-review --stage axial --artifact-id <round> --human-file <xlsx>
 
 python cli.py generate-selective --round-id <round>
 python cli.py rebase-selective --round-id <round> --source-axial-round-id <round>
 python cli.py prepare-selective-review --round-id <round>
 python cli.py confirm-selective --round-id <round> --human-file <xlsx>
 python cli.py diff-selective --round-id <round>
+python cli.py confirm-learning-review --stage selective --artifact-id <round> --human-file <xlsx>
 
 python cli.py status
 python cli.py doctor
@@ -233,6 +241,14 @@ python cli.py project-report
 python cli.py add-boundary-case --title "..." --note "..." --source "..."
 python cli.py add-counterexample --title "..." --note "..." --source "..."
 ```
+
+## Learning Review and Comparative Wiki
+
+The project now separates `diff` from durable learning. Each diff command writes a learning-review draft with `reason_quality`, `learning_recommendation`, `human_learning_decision`, and `human_learning_note`.
+
+- Use `learnable` or `learnable_with_note` in `human_learning_decision` when a revision is safe to become a few-shot/style anchor.
+- Leave uncertain rows blank, or mark them `hold_for_human_review` / `do_not_learn`, to keep them out of stable few-shot retrieval.
+- `refresh-wiki` maintains lightweight comparative memo pages: `cross_interview_comparisons.md`, `category_evolution_memos.md`, `negative_cases.md`, `saturation_tracker.md`, and `researcher_decisions.md`.
 
 ## Outline-Guided Transcript Processing
 

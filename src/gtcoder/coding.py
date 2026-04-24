@@ -22,6 +22,7 @@ OPEN_COLUMNS = [
     "open_code_notes",
     "evidence_span",
     "coder_version",
+    "change_note",
 ]
 
 OPEN_DIFF_COLUMNS = [
@@ -43,6 +44,7 @@ AXIAL_COLUMNS = [
     "mechanism_summary",
     "boundary_notes",
     "coder_version",
+    "change_note",
 ]
 
 AXIAL_DIFF_COLUMNS = [
@@ -69,6 +71,7 @@ SELECTIVE_COLUMNS = [
     "integration_rationale",
     "boundary_or_tension_notes",
     "coder_version",
+    "change_note",
 ]
 
 SELECTIVE_DIFF_COLUMNS = [
@@ -80,6 +83,56 @@ SELECTIVE_DIFF_COLUMNS = [
     "changed_flag",
     "change_type",
     "change_note",
+]
+
+OPEN_LEARNING_REVIEW_COLUMNS = [
+    "segment_id",
+    "raw_text",
+    "auto_open_code",
+    "human_open_code",
+    "human_revision_reason",
+    "detected_change_type",
+    "change_explanation",
+    "reason_quality",
+    "evidence_check",
+    "learning_recommendation",
+    "learning_note",
+    "human_learning_decision",
+    "human_learning_note",
+]
+
+AXIAL_LEARNING_REVIEW_COLUMNS = [
+    "axial_code_id",
+    "auto_axial_label",
+    "human_axial_label",
+    "auto_definition",
+    "human_definition",
+    "human_revision_reason",
+    "detected_change_type",
+    "change_explanation",
+    "reason_quality",
+    "evidence_check",
+    "learning_recommendation",
+    "learning_note",
+    "human_learning_decision",
+    "human_learning_note",
+]
+
+SELECTIVE_LEARNING_REVIEW_COLUMNS = [
+    "selective_code_id",
+    "auto_storyline_label",
+    "human_storyline_label",
+    "auto_storyline_summary",
+    "human_storyline_summary",
+    "human_revision_reason",
+    "detected_change_type",
+    "change_explanation",
+    "reason_quality",
+    "evidence_check",
+    "learning_recommendation",
+    "learning_note",
+    "human_learning_decision",
+    "human_learning_note",
 ]
 
 CLAUSE_SPLIT = re.compile(r"[，,；;。！？!?]")
@@ -203,6 +256,14 @@ def write_open_diff_xlsx(path: Path, rows: list[dict[str, Any]]) -> None:
     _write_xlsx(path, OPEN_DIFF_COLUMNS, rows)
 
 
+def write_open_learning_review_xlsx(path: Path, rows: list[dict[str, Any]]) -> None:
+    _write_xlsx(path, OPEN_LEARNING_REVIEW_COLUMNS, rows)
+
+
+def read_open_learning_review_xlsx(path: Path) -> list[dict[str, Any]]:
+    return _read_xlsx(path)
+
+
 def write_axial_xlsx(path: Path, rows: list[dict[str, Any]]) -> None:
     _write_xlsx(path, AXIAL_COLUMNS, rows)
 
@@ -215,6 +276,14 @@ def write_axial_diff_xlsx(path: Path, rows: list[dict[str, Any]]) -> None:
     _write_xlsx(path, AXIAL_DIFF_COLUMNS, rows)
 
 
+def write_axial_learning_review_xlsx(path: Path, rows: list[dict[str, Any]]) -> None:
+    _write_xlsx(path, AXIAL_LEARNING_REVIEW_COLUMNS, rows)
+
+
+def read_axial_learning_review_xlsx(path: Path) -> list[dict[str, Any]]:
+    return _read_xlsx(path)
+
+
 def write_selective_xlsx(path: Path, rows: list[dict[str, Any]]) -> None:
     _write_xlsx(path, SELECTIVE_COLUMNS, rows)
 
@@ -225,6 +294,14 @@ def read_selective_xlsx(path: Path) -> list[dict[str, Any]]:
 
 def write_selective_diff_xlsx(path: Path, rows: list[dict[str, Any]]) -> None:
     _write_xlsx(path, SELECTIVE_DIFF_COLUMNS, rows)
+
+
+def write_selective_learning_review_xlsx(path: Path, rows: list[dict[str, Any]]) -> None:
+    _write_xlsx(path, SELECTIVE_LEARNING_REVIEW_COLUMNS, rows)
+
+
+def read_selective_learning_review_xlsx(path: Path) -> list[dict[str, Any]]:
+    return _read_xlsx(path)
 
 
 def _normalize_text(text: str) -> str:
@@ -673,6 +750,144 @@ def generate_selective_diff_rows(auto_rows: list[dict[str, Any]], human_rows: li
                     human_tension_notes=human_tension,
                 ),
                 "change_note": str(human_row.get("change_note", "")),
+            }
+        )
+    return rows
+
+
+def _truthy_changed(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in {"true", "1", "yes", "y"}
+
+
+def _reason_quality(reason: str) -> str:
+    normalized = re.sub(r"\s+", " ", reason.strip())
+    if not normalized:
+        return "missing"
+    if len(normalized) < 12:
+        return "weak"
+    reason_markers = (
+        "because",
+        "why",
+        "reason",
+        "restore",
+        "retains",
+        "keeps",
+        "avoid",
+        "补",
+        "因为",
+        "理由",
+        "保留",
+        "避免",
+        "体现",
+    )
+    return "strong" if any(marker in normalized for marker in reason_markers) else "partial"
+
+
+def _learning_recommendation(changed_flag: Any, change_type: str, reason_quality: str) -> str:
+    if not _truthy_changed(changed_flag) or change_type == "unchanged":
+        return "memo_only"
+    if reason_quality == "strong":
+        return "learnable"
+    if reason_quality == "partial":
+        return "learnable_with_note"
+    return "hold_for_human_review"
+
+
+def _learning_note(change_type: str, recommendation: str) -> str:
+    if recommendation == "learnable":
+        return f"Candidate rule: learn this {change_type} revision as a style anchor after human acceptance."
+    if recommendation == "learnable_with_note":
+        return f"Candidate rule with caution: {change_type} is useful, but the revision reason should be sharpened."
+    if recommendation == "memo_only":
+        return "Use as an alignment memo only; this row does not show a substantive human correction."
+    return "Do not write this into style rules or few-shot anchors until the revision reason is reviewed."
+
+
+def _evidence_check(*values: str) -> str:
+    joined = " ".join(value.strip() for value in values if value and value.strip())
+    return "present" if joined else "missing"
+
+
+def generate_open_learning_review_rows(diff_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for row in diff_rows:
+        change_type = str(row.get("change_type", ""))
+        reason = str(row.get("change_note", ""))
+        quality = _reason_quality(reason)
+        recommendation = _learning_recommendation(row.get("changed_flag", False), change_type, quality)
+        rows.append(
+            {
+                "segment_id": row.get("segment_id", ""),
+                "raw_text": row.get("raw_text", ""),
+                "auto_open_code": row.get("auto_open_code", ""),
+                "human_open_code": row.get("human_open_code", ""),
+                "human_revision_reason": reason,
+                "detected_change_type": change_type,
+                "change_explanation": f"Auto open code was revised using `{change_type}`.",
+                "reason_quality": quality,
+                "evidence_check": _evidence_check(str(row.get("raw_text", "")), str(row.get("human_open_code", ""))),
+                "learning_recommendation": recommendation,
+                "learning_note": _learning_note(change_type, recommendation),
+                "human_learning_decision": "",
+                "human_learning_note": "",
+            }
+        )
+    return rows
+
+
+def generate_axial_learning_review_rows(diff_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for row in diff_rows:
+        change_type = str(row.get("change_type", ""))
+        reason = str(row.get("change_note", ""))
+        quality = _reason_quality(reason)
+        recommendation = _learning_recommendation(row.get("changed_flag", False), change_type, quality)
+        rows.append(
+            {
+                "axial_code_id": row.get("axial_code_id", ""),
+                "auto_axial_label": row.get("auto_axial_label", ""),
+                "human_axial_label": row.get("human_axial_label", ""),
+                "auto_definition": row.get("auto_definition", ""),
+                "human_definition": row.get("human_definition", ""),
+                "human_revision_reason": reason,
+                "detected_change_type": change_type,
+                "change_explanation": f"Auto axial category was revised using `{change_type}`.",
+                "reason_quality": quality,
+                "evidence_check": _evidence_check(str(row.get("human_axial_label", "")), str(row.get("human_definition", ""))),
+                "learning_recommendation": recommendation,
+                "learning_note": _learning_note(change_type, recommendation),
+                "human_learning_decision": "",
+                "human_learning_note": "",
+            }
+        )
+    return rows
+
+
+def generate_selective_learning_review_rows(diff_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for row in diff_rows:
+        change_type = str(row.get("change_type", ""))
+        reason = str(row.get("change_note", ""))
+        quality = _reason_quality(reason)
+        recommendation = _learning_recommendation(row.get("changed_flag", False), change_type, quality)
+        rows.append(
+            {
+                "selective_code_id": row.get("selective_code_id", ""),
+                "auto_storyline_label": row.get("auto_storyline_label", ""),
+                "human_storyline_label": row.get("human_storyline_label", ""),
+                "auto_storyline_summary": row.get("auto_storyline_summary", ""),
+                "human_storyline_summary": row.get("human_storyline_summary", ""),
+                "human_revision_reason": reason,
+                "detected_change_type": change_type,
+                "change_explanation": f"Auto selective storyline was revised using `{change_type}`.",
+                "reason_quality": quality,
+                "evidence_check": _evidence_check(str(row.get("human_storyline_label", "")), str(row.get("human_storyline_summary", ""))),
+                "learning_recommendation": recommendation,
+                "learning_note": _learning_note(change_type, recommendation),
+                "human_learning_decision": "",
+                "human_learning_note": "",
             }
         )
     return rows

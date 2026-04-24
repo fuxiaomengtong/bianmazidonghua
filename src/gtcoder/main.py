@@ -12,20 +12,29 @@ from .coding import (
     build_open_review_notes,
     build_selective_review_notes,
     generate_axial_diff_rows,
+    generate_axial_learning_review_rows,
     generate_axial_rows,
     generate_open_diff_rows,
+    generate_open_learning_review_rows,
     generate_open_rows,
     generate_selective_diff_rows,
+    generate_selective_learning_review_rows,
     generate_selective_rows,
     load_seed_rows,
+    read_axial_learning_review_xlsx,
     read_axial_xlsx,
+    read_open_learning_review_xlsx,
     read_open_xlsx,
+    read_selective_learning_review_xlsx,
     read_selective_xlsx,
     write_axial_diff_xlsx,
+    write_axial_learning_review_xlsx,
     write_axial_xlsx,
     write_open_diff_xlsx,
+    write_open_learning_review_xlsx,
     write_open_xlsx,
     write_selective_diff_xlsx,
+    write_selective_learning_review_xlsx,
     write_selective_storyline_md,
     write_selective_xlsx,
 )
@@ -451,15 +460,23 @@ def cmd_diff_open(args: argparse.Namespace) -> None:
     interview_dir = paths.interview_dir(args.interview_id)
     diff_path = interview_dir / f"open_diff_{args.interview_id}.xlsx"
     diff_json_path = interview_dir / f"open_diff_{args.interview_id}.json"
+    learning_review_path = interview_dir / f"open_learning_review_{args.interview_id}.xlsx"
+    learning_review_json_path = interview_dir / f"open_learning_review_{args.interview_id}.json"
     write_open_diff_xlsx(diff_path, diff_rows)
     save_json(diff_json_path, diff_rows)
+    learning_review_rows = generate_open_learning_review_rows(diff_rows)
+    write_open_learning_review_xlsx(learning_review_path, learning_review_rows)
+    save_json(learning_review_json_path, learning_review_rows)
 
     open_item["open_diff_path"] = str(diff_path)
+    open_item["open_learning_review_path"] = str(learning_review_path)
+    open_item["open_learning_review_json_path"] = str(learning_review_json_path)
     store.save_open_codes(store.upsert_by_key(store.open_codes(), open_item, "interview_id"))
     refresh_state_files(paths, store)
-    append_log(paths, f"saved open coding diff for `{args.interview_id}`")
+    append_log(paths, f"saved open coding diff and learning review draft for `{args.interview_id}`")
     refresh_all_wiki(paths, store)
     print(diff_path)
+    print(learning_review_path)
 
 
 def _all_open_human_rows(store: IndexStore) -> list[dict[str, Any]]:
@@ -543,15 +560,23 @@ def cmd_diff_axial(args: argparse.Namespace) -> None:
     round_dir = paths.round_dir(args.round_id)
     diff_path = round_dir / f"axial_diff_{args.round_id}.xlsx"
     diff_json_path = round_dir / f"axial_diff_{args.round_id}.json"
+    learning_review_path = round_dir / f"axial_learning_review_{args.round_id}.xlsx"
+    learning_review_json_path = round_dir / f"axial_learning_review_{args.round_id}.json"
     write_axial_diff_xlsx(diff_path, diff_rows)
     save_json(diff_json_path, diff_rows)
+    learning_review_rows = generate_axial_learning_review_rows(diff_rows)
+    write_axial_learning_review_xlsx(learning_review_path, learning_review_rows)
+    save_json(learning_review_json_path, learning_review_rows)
 
     axial_item["axial_diff_path"] = str(diff_path)
+    axial_item["axial_learning_review_path"] = str(learning_review_path)
+    axial_item["axial_learning_review_json_path"] = str(learning_review_json_path)
     store.save_axial_codes(store.upsert_by_key(store.axial_codes(), axial_item, "round_id"))
     refresh_state_files(paths, store)
-    append_log(paths, f"saved axial coding diff for `{args.round_id}`")
+    append_log(paths, f"saved axial coding diff and learning review draft for `{args.round_id}`")
     refresh_all_wiki(paths, store)
     print(diff_path)
+    print(learning_review_path)
 
 
 def cmd_generate_selective(args: argparse.Namespace) -> None:
@@ -733,15 +758,71 @@ def cmd_diff_selective(args: argparse.Namespace) -> None:
     round_dir = paths.round_dir(args.round_id)
     diff_path = round_dir / f"selective_diff_{args.round_id}.xlsx"
     diff_json_path = round_dir / f"selective_diff_{args.round_id}.json"
+    learning_review_path = round_dir / f"selective_learning_review_{args.round_id}.xlsx"
+    learning_review_json_path = round_dir / f"selective_learning_review_{args.round_id}.json"
     write_selective_diff_xlsx(diff_path, diff_rows)
     save_json(diff_json_path, diff_rows)
+    learning_review_rows = generate_selective_learning_review_rows(diff_rows)
+    write_selective_learning_review_xlsx(learning_review_path, learning_review_rows)
+    save_json(learning_review_json_path, learning_review_rows)
 
     selective_item["selective_diff_path"] = str(diff_path)
+    selective_item["selective_learning_review_path"] = str(learning_review_path)
+    selective_item["selective_learning_review_json_path"] = str(learning_review_json_path)
     store.save_selective_codes(store.upsert_by_key(store.selective_codes(), selective_item, "round_id"))
     refresh_state_files(paths, store)
-    append_log(paths, f"saved selective coding diff for `{args.round_id}`")
+    append_log(paths, f"saved selective coding diff and learning review draft for `{args.round_id}`")
     refresh_all_wiki(paths, store)
     print(diff_path)
+    print(learning_review_path)
+
+
+def cmd_confirm_learning_review(args: argparse.Namespace) -> None:
+    paths = app_paths()
+    store = IndexStore(paths)
+    ensure_initialized(store)
+
+    stage = args.stage
+    source = Path(args.human_file).resolve()
+    if stage == "open":
+        item = find_required(store.open_codes(), "interview_id", args.artifact_id, "Open coding")
+        dest = paths.interview_dir(args.artifact_id) / f"open_learning_review_human_{args.artifact_id}.xlsx"
+        copy_into_workspace(source, dest)
+        rows = read_open_learning_review_xlsx(dest)
+        json_path = dest.with_suffix(".json")
+        save_json(json_path, rows)
+        item["open_learning_review_path"] = str(dest)
+        item["open_learning_review_json_path"] = str(json_path)
+        item["open_learning_review_confirmed"] = True
+        store.save_open_codes(store.upsert_by_key(store.open_codes(), item, "interview_id"))
+    elif stage == "axial":
+        item = find_required(store.axial_codes(), "round_id", args.artifact_id, "Axial coding round")
+        dest = paths.round_dir(args.artifact_id) / f"axial_learning_review_human_{args.artifact_id}.xlsx"
+        copy_into_workspace(source, dest)
+        rows = read_axial_learning_review_xlsx(dest)
+        json_path = dest.with_suffix(".json")
+        save_json(json_path, rows)
+        item["axial_learning_review_path"] = str(dest)
+        item["axial_learning_review_json_path"] = str(json_path)
+        item["axial_learning_review_confirmed"] = True
+        store.save_axial_codes(store.upsert_by_key(store.axial_codes(), item, "round_id"))
+    else:
+        item = find_required(store.selective_codes(), "round_id", args.artifact_id, "Selective coding round")
+        dest = paths.round_dir(args.artifact_id) / f"selective_learning_review_human_{args.artifact_id}.xlsx"
+        copy_into_workspace(source, dest)
+        rows = read_selective_learning_review_xlsx(dest)
+        json_path = dest.with_suffix(".json")
+        save_json(json_path, rows)
+        item["selective_learning_review_path"] = str(dest)
+        item["selective_learning_review_json_path"] = str(json_path)
+        item["selective_learning_review_confirmed"] = True
+        store.save_selective_codes(store.upsert_by_key(store.selective_codes(), item, "round_id"))
+
+    refresh_state_files(paths, store)
+    append_log(paths, f"confirmed {stage} learning review for `{args.artifact_id}`")
+    refresh_all_wiki(paths, store)
+    print(dest)
+    print(json_path)
 
 
 def cmd_refresh_wiki(_: argparse.Namespace) -> None:
@@ -922,6 +1003,12 @@ def build_parser() -> argparse.ArgumentParser:
     diff_selective = subparsers.add_parser("diff-selective")
     diff_selective.add_argument("--round-id", required=True)
     diff_selective.set_defaults(func=cmd_diff_selective)
+
+    confirm_learning_review = subparsers.add_parser("confirm-learning-review")
+    confirm_learning_review.add_argument("--stage", required=True, choices=["open", "axial", "selective"])
+    confirm_learning_review.add_argument("--artifact-id", required=True)
+    confirm_learning_review.add_argument("--human-file", required=True)
+    confirm_learning_review.set_defaults(func=cmd_confirm_learning_review)
 
     status = subparsers.add_parser("status")
     status.set_defaults(func=cmd_status)

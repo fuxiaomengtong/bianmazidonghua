@@ -61,6 +61,11 @@ def initialize_wiki(paths: AppPaths) -> None:
         "- [Boundary Cases](boundary_cases.md)\n"
         "- [Counterexamples](counterexamples.md)\n"
         "- [Current Storyline Candidates](current_storyline_candidates.md)\n"
+        "- [Cross-Interview Comparisons](cross_interview_comparisons.md)\n"
+        "- [Category Evolution Memos](category_evolution_memos.md)\n"
+        "- [Negative Cases](negative_cases.md)\n"
+        "- [Saturation Tracker](saturation_tracker.md)\n"
+        "- [Researcher Decisions](researcher_decisions.md)\n"
         "- [Transcript Role Inference Rules](transcript_role_inference_rules.md)\n"
         "- [Few-Shot Cases](few_shot_cases.md)\n"
         "- [Stale Dependency Notes](stale_dependency_notes.md)\n"
@@ -76,6 +81,11 @@ def initialize_wiki(paths: AppPaths) -> None:
     _write_if_missing(paths.boundary_cases_path(), "# Boundary Cases\n")
     _write_if_missing(paths.counterexamples_path(), "# Counterexamples\n")
     _write_if_missing(paths.storyline_candidates_path(), "# Current Storyline Candidates\n")
+    _write_if_missing(paths.cross_interview_comparisons_path(), "# Cross-Interview Comparisons\n\n## Purpose\n")
+    _write_if_missing(paths.category_evolution_memos_path(), "# Category Evolution Memos\n\n## Purpose\n")
+    _write_if_missing(paths.negative_cases_path(), "# Negative Cases\n\n## Purpose\n")
+    _write_if_missing(paths.saturation_tracker_path(), "# Saturation Tracker\n\n## Purpose\n")
+    _write_if_missing(paths.researcher_decisions_path(), "# Researcher Decisions\n\n## Purpose\n")
     _write_if_missing(paths.transcript_role_rules_path(), "# Transcript Role Inference Rules\n")
     _write_if_missing(paths.few_shot_cases_path(), "# Few-Shot Cases\n")
     _write_if_missing(paths.stale_dependency_notes_path(), "# Stale Dependency Notes\n")
@@ -103,6 +113,19 @@ def _extract_case_titles(path: Path) -> list[str]:
     if not path.exists():
         return []
     return [line[3:].strip() for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("## ")]
+
+
+def _approved_learning_keys(review_path_str: str, key_field: str) -> set[str] | None:
+    review_path_str = review_path_str.strip()
+    if not review_path_str:
+        return None
+    rows = _load_json_if_exists(review_path_str)
+    accepted = {"learnable", "learnable_with_note", "accept", "accepted", "yes"}
+    return {
+        str(row.get(key_field, ""))
+        for row in rows
+        if str(row.get("human_learning_decision", "")).strip().lower() in accepted
+    }
 
 
 def _append_unique_rule(rules: list[str], rule: str, limit: int = 5) -> None:
@@ -519,7 +542,14 @@ def refresh_few_shot_cases(paths: AppPaths, store: IndexStore) -> None:
             continue
         diff_json_path = Path(diff_path_str).with_suffix(".json")
         diff_rows = _load_json_if_exists(str(diff_json_path))
-        for row in [row for row in diff_rows if row.get("changed_flag")][:5]:
+        approved_keys = _approved_learning_keys(str(item.get("open_learning_review_json_path", "")), "segment_id")
+        if approved_keys is not None and not approved_keys:
+            lines.append(f"- `{item.get('interview_id', '')}` has a learning review draft, but no approved learning decisions yet.")
+            continue
+        candidate_rows = [row for row in diff_rows if row.get("changed_flag")]
+        if approved_keys is not None:
+            candidate_rows = [row for row in candidate_rows if str(row.get("segment_id", "")) in approved_keys]
+        for row in candidate_rows[:5]:
             open_count += 1
             lines.extend(
                 [
@@ -544,7 +574,14 @@ def refresh_few_shot_cases(paths: AppPaths, store: IndexStore) -> None:
             continue
         diff_json_path = Path(diff_path_str).with_suffix(".json")
         diff_rows = _load_json_if_exists(str(diff_json_path))
-        for row in [row for row in diff_rows if row.get("changed_flag")][:5]:
+        approved_keys = _approved_learning_keys(str(item.get("axial_learning_review_json_path", "")), "axial_code_id")
+        if approved_keys is not None and not approved_keys:
+            lines.append(f"- `{item.get('round_id', '')}` has a learning review draft, but no approved learning decisions yet.")
+            continue
+        candidate_rows = [row for row in diff_rows if row.get("changed_flag")]
+        if approved_keys is not None:
+            candidate_rows = [row for row in candidate_rows if str(row.get("axial_code_id", "")) in approved_keys]
+        for row in candidate_rows[:5]:
             axial_count += 1
             lines.extend(
                 [
@@ -569,7 +606,13 @@ def refresh_few_shot_cases(paths: AppPaths, store: IndexStore) -> None:
             continue
         diff_json_path = Path(diff_path_str).with_suffix(".json")
         diff_rows = _load_json_if_exists(str(diff_json_path))
+        approved_keys = _approved_learning_keys(str(item.get("selective_learning_review_json_path", "")), "selective_code_id")
+        if approved_keys is not None and not approved_keys:
+            lines.append(f"- `{item.get('round_id', '')}` has a learning review draft, but no approved learning decisions yet.")
+            continue
         changed_rows = [row for row in diff_rows if row.get("changed_flag")]
+        if approved_keys is not None:
+            changed_rows = [row for row in changed_rows if str(row.get("selective_code_id", "")) in approved_keys]
         for row in changed_rows[:5]:
             selective_count += 1
             lines.extend(
@@ -604,6 +647,151 @@ def refresh_few_shot_cases(paths: AppPaths, store: IndexStore) -> None:
         lines.extend(["- No human-edited selective coding cases recorded yet.", ""])
 
     paths.few_shot_cases_path().write_text("\n".join(lines), encoding="utf-8")
+
+
+def refresh_cross_interview_comparisons(paths: AppPaths, store: IndexStore) -> None:
+    lines = [
+        "# Cross-Interview Comparisons",
+        "",
+        "## Purpose",
+        "",
+        "- Compare mechanisms across interviews without forcing them into the same category too early.",
+        "- Use this page as a lightweight memo layer between human-confirmed artifacts and later axial/selective decisions.",
+        "",
+        "## Current Interview Anchors",
+        "",
+    ]
+    confirmed_open = [row for row in store.open_codes() if row.get("open_codes_human_confirmed")]
+    if not confirmed_open:
+        lines.append("- No human-confirmed open coding artifacts are available for cross-interview comparison yet.")
+    else:
+        for item in confirmed_open:
+            lines.extend(
+                [
+                    f"### {item.get('interview_id', '')}",
+                    "",
+                    f"- Open human: `{item.get('open_human_path', '')}`",
+                    f"- Open diff: `{item.get('open_diff_path', '')}`",
+                    f"- Learning review: `{item.get('open_learning_review_path', '')}`",
+                    "- Memo prompt: note same, opposite, or transformed mechanisms when this interview is compared with later real interviews.",
+                    "",
+                ]
+            )
+    paths.cross_interview_comparisons_path().write_text("\n".join(lines), encoding="utf-8")
+
+
+def refresh_category_evolution_memos(paths: AppPaths, store: IndexStore) -> None:
+    lines = [
+        "# Category Evolution Memos",
+        "",
+        "## Purpose",
+        "",
+        "- Track how axial categories are split, merged, renamed, or boundary-clarified across batches.",
+        "- Prefer mechanism evolution memos over static lists of category names.",
+        "",
+        "## Axial Revision Signals",
+        "",
+    ]
+    any_rows = False
+    for item in store.axial_codes():
+        diff_path_str = str(item.get("axial_diff_path", "")).strip()
+        if not diff_path_str:
+            continue
+        diff_rows = _load_json_if_exists(str(Path(diff_path_str).with_suffix(".json")))
+        notable = [row for row in diff_rows if row.get("change_type") in {"topic_bucket_to_mechanism", "boundary_clarified", "internal_variation_restored"}]
+        if not notable:
+            continue
+        any_rows = True
+        lines.extend([f"### {item.get('round_id', '')}", ""])
+        for row in notable[:8]:
+            lines.append(
+                f"- `{row.get('change_type', '')}`: {row.get('auto_axial_label', '')} -> {row.get('human_axial_label', '')}"
+            )
+        lines.append("")
+    if not any_rows:
+        lines.append("- No axial category evolution signals have been recorded yet.")
+    paths.category_evolution_memos_path().write_text("\n".join(lines), encoding="utf-8")
+
+
+def refresh_negative_cases(paths: AppPaths, store: IndexStore) -> None:
+    lines = [
+        "# Negative Cases",
+        "",
+        "## Purpose",
+        "",
+        "- Record material that challenges current storyline candidates or category boundaries.",
+        "- Do not treat negative cases as errors by default; they may mark where the theory needs to split or bend.",
+        "",
+        "## Current Sources",
+        "",
+    ]
+    counter_titles = _extract_case_titles(paths.counterexamples_path())
+    boundary_titles = _extract_case_titles(paths.boundary_cases_path())
+    if not counter_titles and not boundary_titles:
+        lines.append("- No negative or boundary-pressure cases have been explicitly recorded yet.")
+    for title in counter_titles:
+        lines.append(f"- Counterexample pressure: {title}")
+    for title in boundary_titles:
+        lines.append(f"- Boundary pressure: {title}")
+    paths.negative_cases_path().write_text("\n".join(lines), encoding="utf-8")
+
+
+def refresh_saturation_tracker(paths: AppPaths, store: IndexStore) -> None:
+    lines = [
+        "# Saturation Tracker",
+        "",
+        "## Purpose",
+        "",
+        "- Track whether categories are stable across real interviews, still thin, or challenged by negative cases.",
+        "- This is a lightweight memo, not an automatic theoretical saturation claim.",
+        "",
+        "## Current Coverage",
+        "",
+    ]
+    real_open = [row for row in store.open_codes() if row.get("open_codes_human_confirmed") and bool(row.get("study_included", True))]
+    real_axial = [row for row in store.axial_codes() if row.get("axial_codes_human_confirmed")]
+    lines.extend(
+        [
+            f"- Human-confirmed study open artifacts: {len(real_open)}",
+            f"- Human-confirmed axial rounds: {len(real_axial)}",
+            "",
+        ]
+    )
+    if len(real_open) < 3:
+        lines.append("- Status: too early for saturation claims; continue building representative open coding anchors.")
+    else:
+        lines.append("- Status: enough material to start comparing whether recurring mechanisms are stable or still shifting.")
+    paths.saturation_tracker_path().write_text("\n".join(lines), encoding="utf-8")
+
+
+def refresh_researcher_decisions(paths: AppPaths, store: IndexStore) -> None:
+    lines = [
+        "# Researcher Decisions",
+        "",
+        "## Purpose",
+        "",
+        "- Preserve why human reviewers accepted, rejected, or changed automated coding suggestions.",
+        "- Learning review drafts are treated as candidate learning inputs until the human decision fields are checked.",
+        "",
+        "## Learning Review Drafts",
+        "",
+    ]
+    entries: list[tuple[str, str, str]] = []
+    for item in store.open_codes():
+        if str(item.get("open_learning_review_path", "")).strip():
+            entries.append(("open", str(item.get("interview_id", "")), str(item.get("open_learning_review_path", ""))))
+    for item in store.axial_codes():
+        if str(item.get("axial_learning_review_path", "")).strip():
+            entries.append(("axial", str(item.get("round_id", "")), str(item.get("axial_learning_review_path", ""))))
+    for item in store.selective_codes():
+        if str(item.get("selective_learning_review_path", "")).strip():
+            entries.append(("selective", str(item.get("round_id", "")), str(item.get("selective_learning_review_path", ""))))
+    if not entries:
+        lines.append("- No learning review drafts have been generated yet.")
+    else:
+        for stage, key, path in entries:
+            lines.append(f"- {stage} `{key}`: `{path}`")
+    paths.researcher_decisions_path().write_text("\n".join(lines), encoding="utf-8")
 
 
 def refresh_stale_dependency_notes(paths: AppPaths, store: IndexStore) -> None:
@@ -792,6 +980,11 @@ def refresh_index(paths: AppPaths) -> None:
         "- [Boundary Cases](boundary_cases.md): cases that are easy to code incorrectly but still fit the project.",
         "- [Counterexamples](counterexamples.md): cases that resist the current storyline or category system.",
         "- [Current Storyline Candidates](current_storyline_candidates.md): latest candidate storylines and unresolved tensions.",
+        "- [Cross-Interview Comparisons](cross_interview_comparisons.md): comparative memos about same/opposite/transformed mechanisms across interviews.",
+        "- [Category Evolution Memos](category_evolution_memos.md): how axial categories split, merge, rename, and clarify boundaries.",
+        "- [Negative Cases](negative_cases.md): cases that press against current categories or storylines.",
+        "- [Saturation Tracker](saturation_tracker.md): lightweight status of stable, thin, and still-shifting categories.",
+        "- [Researcher Decisions](researcher_decisions.md): human decisions about which revisions should or should not become learning material.",
         "- [Transcript Role Inference Rules](transcript_role_inference_rules.md): transcript-layer role scoring strategy, outline anchors, and manual review focus.",
         "- [Few-Shot Cases](few_shot_cases.md): curated high-value human-edited examples for later style retrieval.",
         "- [Stale Dependency Notes](stale_dependency_notes.md): which selective rounds are current, stale, or still missing upstream metadata.",
@@ -800,8 +993,9 @@ def refresh_index(paths: AppPaths) -> None:
         "## Rules",
         "",
         "- Raw sources remain the source of truth and must not be overwritten by the wiki.",
-        "- The wiki only summarizes stable style preferences, boundaries, counterexamples, and storyline candidates.",
+        "- The wiki summarizes style preferences, comparative memos, boundaries, negative cases, saturation notes, and storyline candidates.",
         "- Human-confirmed artifacts take precedence over auto-generated artifacts when extracting lessons.",
+        "- Learning review drafts should be checked before their cases are promoted into stable few-shot anchors.",
         "",
     ]
     paths.wiki_index_path().write_text("\n".join(lines), encoding="utf-8")
@@ -823,6 +1017,11 @@ def refresh_all_wiki(paths: AppPaths, store: IndexStore) -> None:
     refresh_storyline_candidates(paths, store)
     refresh_transcript_role_rules(paths, store)
     refresh_few_shot_cases(paths, store)
+    refresh_cross_interview_comparisons(paths, store)
+    refresh_category_evolution_memos(paths, store)
+    refresh_negative_cases(paths, store)
+    refresh_saturation_tracker(paths, store)
+    refresh_researcher_decisions(paths, store)
     refresh_stale_dependency_notes(paths, store)
     refresh_missing_artifacts(paths, store)
     refresh_index(paths)

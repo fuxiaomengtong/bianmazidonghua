@@ -1770,5 +1770,58 @@ class EnhancementTests(unittest.TestCase):
         self.assertEqual(package.examples[0].example.preferred_label, "想帮但因担心被围攻而退缩")
 
 
+    def test_learning_review_rows_gate_low_quality_reasons(self) -> None:
+        from gtcoder.coding import generate_open_learning_review_rows
+
+        rows = generate_open_learning_review_rows(
+            [
+                {
+                    "segment_id": "I001_SEG001",
+                    "raw_text": "I wanted to help, but I was afraid they would attack me.",
+                    "auto_open_code": "helping intention",
+                    "human_open_code": "wanted to help but backed away because of retaliation risk",
+                    "changed_flag": True,
+                    "change_type": "lost_tension_restored",
+                    "change_note": "",
+                },
+                {
+                    "segment_id": "I001_SEG002",
+                    "raw_text": "I sent her a private message to comfort her.",
+                    "auto_open_code": "private support",
+                    "human_open_code": "provided low-visibility support in a private channel",
+                    "changed_flag": True,
+                    "change_type": "context_restored",
+                    "change_note": "Restores the private-channel context because this was not public intervention.",
+                },
+            ]
+        )
+
+        self.assertEqual(rows[0]["learning_recommendation"], "hold_for_human_review")
+        self.assertEqual(rows[0]["reason_quality"], "missing")
+        self.assertEqual(rows[1]["learning_recommendation"], "learnable")
+        self.assertEqual(rows[1]["detected_change_type"], "context_restored")
+
+    def test_initialize_wiki_adds_comparative_memo_pages(self) -> None:
+        from gtcoder.wiki import refresh_all_wiki
+        from gtcoder.wiki_utils import lint_wiki
+
+        refresh_all_wiki(self.paths, self.store)
+
+        self.assertTrue(self.paths.cross_interview_comparisons_path().exists())
+        self.assertTrue(self.paths.category_evolution_memos_path().exists())
+        self.assertTrue(self.paths.negative_cases_path().exists())
+        self.assertTrue(self.paths.saturation_tracker_path().exists())
+        self.assertTrue(self.paths.researcher_decisions_path().exists())
+        issues = lint_wiki(self.paths)
+        new_page_names = {
+            "cross_interview_comparisons.md",
+            "category_evolution_memos.md",
+            "negative_cases.md",
+            "saturation_tracker.md",
+            "researcher_decisions.md",
+        }
+        self.assertFalse([issue for issue in issues if issue["page"] in new_page_names])
+
+
 if __name__ == "__main__":
     unittest.main()
