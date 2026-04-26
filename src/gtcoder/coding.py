@@ -47,6 +47,13 @@ AXIAL_COLUMNS = [
     "change_note",
 ]
 
+# Compatibility note:
+# The current `axial` engineering layer temporarily carries focused coding
+# outputs plus axial-analysis notes. Keep `axial_label` as a category/focused
+# code candidate. Relationship or mechanism propositions belong in
+# `mechanism_summary`, `boundary_notes`, or future relationship/proposition
+# fields rather than in the label itself.
+
 AXIAL_DIFF_COLUMNS = [
     "axial_code_id",
     "auto_axial_label",
@@ -73,6 +80,12 @@ SELECTIVE_COLUMNS = [
     "coder_version",
     "change_note",
 ]
+
+# Compatibility note:
+# The current `selective` engineering layer temporarily carries theoretical
+# coding outputs plus selective/core-storyline candidate analysis. Treat these
+# rows as candidate integrations, not final theory. Preserve process notes,
+# supporting evidence, and unresolved tensions so humans can decide later.
 
 SELECTIVE_DIFF_COLUMNS = [
     "selective_code_id",
@@ -495,6 +508,13 @@ def generate_axial_rows(
     seed_rows: list[dict[str, Any]],
     style_context: StageStyleContext | None = None,
 ) -> list[dict[str, Any]]:
+    """Generate the current focused/axial compatibility layer.
+
+    The function name stays `axial` for CLI/file compatibility, but the row
+    label should be a focused category candidate. Mechanism propositions should
+    stay in memo fields, not become category names.
+    """
+
     seed_defs = {str(row.get("axial_label", "")): str(row.get("definition", "")) for row in seed_rows}
     grouped = _group_open_rows(open_rows)
     rows: list[dict[str, Any]] = []
@@ -620,6 +640,13 @@ def generate_selective_rows(
     seed_rows: list[dict[str, Any]],
     style_context: StageStyleContext | None = None,
 ) -> list[dict[str, Any]]:
+    """Generate the current theoretical/selective compatibility layer.
+
+    The function name stays `selective` for CLI/file compatibility. Outputs are
+    theoretical/storyline candidates with tensions and evidence links, not final
+    grounded theory conclusions.
+    """
+
     axial_ids = [str(row["axial_code_id"]) for row in axial_rows]
     axial_labels = [str(row.get("axial_label", "")) for row in axial_rows]
     supporting_open_ids: list[str] = []

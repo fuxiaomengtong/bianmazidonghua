@@ -20,6 +20,24 @@ It is designed for this staged pipeline:
 
 The project intentionally stays backend-first. It does not require a frontend to run the core workflow.
 
+## Methodology Compatibility Map
+
+The current engineering names remain `open`, `axial`, and `selective` for CLI and file compatibility. Methodologically, the project is converging toward this grounded-theory workflow:
+
+```text
+transcript_human -> open coding -> focused coding -> theoretical coding -> learning update
+```
+
+| Current engineering layer | Methodology position | Current responsibility |
+| --- | --- | --- |
+| `open` | open coding | Stay close to transcript material and describe actions, judgments, tensions, and experience units. |
+| `axial` | focused coding + axial analysis compatibility layer | Carry focused/category candidates while retaining dimensions, related open codes, mechanism memos, boundaries, and relation notes. |
+| `selective` | theoretical coding + selective analysis compatibility layer | Carry core category candidates, storyline candidates, process notes, candidate propositions, tensions, and evidence/recheck cues. |
+
+Important transition rule: do not treat a mechanism proposition as a category/code name. For example, `anonymity lowers bystander intervention responsibility` belongs in a relationship statement, mechanism memo, or candidate proposition. A shorter category name such as `platform features` can be acceptable only when it includes dimensions, evidence, boundaries, and relationship notes.
+
+See [docs/architecture/coding_layers.md](docs/architecture/coding_layers.md) for the target focused/theoretical schema draft. That document is a compatibility guide, not a runtime migration.
+
 ## Current Design Principles
 
 - Human-led, Codex-assisted
@@ -211,6 +229,8 @@ python cli.py diff-selective --round-id round1
 python cli.py confirm-learning-review --stage selective --artifact-id round1 --human-file path\to\selective_learning_review_human_round1.xlsx
 ```
 
+During the transition period, read `generate-axial` as generating focused/category candidates plus axial analysis notes, and read `generate-selective` as generating theoretical/storyline candidates rather than final theory.
+
 ## Command Reference
 
 ```bash
@@ -256,6 +276,14 @@ The project now separates `diff` from durable learning. Each diff command writes
 - Use `learnable` or `learnable_with_note` in `human_learning_decision` when a revision is safe to become a few-shot/style anchor.
 - Leave uncertain rows blank, or mark them `hold_for_human_review` / `do_not_learn`, to keep them out of stable few-shot retrieval.
 - `refresh-wiki` maintains lightweight comparative memo pages: `cross_interview_comparisons.md`, `category_evolution_memos.md`, `negative_cases.md`, `saturation_tracker.md`, and `researcher_decisions.md`.
+
+The learning audit layer makes that learning path inspectable without changing current coding outputs:
+
+- `diff-open`, `diff-axial`, and `diff-selective` also write `*_learning_review_packet_*.md`, a readable card view of recommended, candidate, and not-recommended learning items.
+- `refresh-wiki` writes `knowledge_wiki/knowledge_change_preview.md`, showing which human-confirmed learning rows would enter the wiki and which unconfirmed rows are skipped.
+- `generate-open`, `generate-axial`, and `generate-selective` write `*_knowledge_influence_*.md/json`, tracing the style rules, few-shot anchors, new candidate labels, and overfit warnings visible to that generation run.
+
+These audit files are not a return of the old review-agent loop. They do not rewrite open, axial, or selective outputs. They only help a human decide what enters persistent knowledge and inspect how persistent knowledge may influence later generation.
 
 ## Outline-Guided Transcript Processing
 

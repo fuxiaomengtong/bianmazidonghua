@@ -8,6 +8,12 @@ from pathlib import Path
 from typing import Any
 
 from .asr import AsrConfig, build_asr_hints, transcribe_audio
+from .audit import (
+    build_knowledge_change_preview,
+    build_knowledge_influence_report,
+    build_knowledge_influence_report_markdown,
+    build_learning_review_packet,
+)
 from .coding import (
     build_open_review_notes,
     build_selective_review_notes,
@@ -104,6 +110,29 @@ def ensure_initialized(store: IndexStore) -> None:
     ):
         if not index_path.exists():
             raise SystemExit("Project not initialized. Run `python cli.py init` first.")
+
+
+def write_influence_report(
+    md_path: Path,
+    stage: str,
+    artifact_id: str,
+    style_context: Any,
+    rows: list[dict[str, Any]],
+) -> tuple[Path, Path]:
+    report = build_knowledge_influence_report(stage, artifact_id, style_context, rows)
+    json_path = md_path.with_suffix(".json")
+    md_path.parent.mkdir(parents=True, exist_ok=True)
+    md_path.write_text(build_knowledge_influence_report_markdown(report), encoding="utf-8")
+    save_json(json_path, report)
+    return md_path, json_path
+
+
+def refresh_wiki_with_audit(paths: AppPaths, store: IndexStore) -> None:
+    paths.knowledge_change_preview_path().write_text(
+        build_knowledge_change_preview(paths, store),
+        encoding="utf-8",
+    )
+    refresh_all_wiki(paths, store)
 
 
 def find_required(rows: list[dict[str, Any]], key: str, value: str, label: str) -> dict[str, Any]:
@@ -411,7 +440,7 @@ def cmd_confirm_transcript(args: argparse.Namespace) -> None:
     store.save_transcripts(store.upsert_by_key(store.transcripts(), transcript, "interview_id"))
     refresh_state_files(paths, store)
     append_log(paths, f"confirmed transcript for `{args.interview_id}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(human_dest)
 
 
@@ -436,10 +465,19 @@ def cmd_generate_open(args: argparse.Namespace) -> None:
     open_auto_json_path = interview_dir / f"{args.interview_id}_open_auto.json"
     write_open_xlsx(open_auto_path, open_rows)
     save_json(open_auto_json_path, open_rows)
+    influence_path, influence_json_path = write_influence_report(
+        paths.open_knowledge_influence_report_path(args.interview_id),
+        "open",
+        args.interview_id,
+        style_context,
+        open_rows,
+    )
 
     open_item = {
         "interview_id": args.interview_id,
         "open_auto_path": str(open_auto_path),
+        "open_knowledge_influence_report_path": str(influence_path),
+        "open_knowledge_influence_report_json_path": str(influence_json_path),
         "open_human_path": "",
         "open_diff_path": "",
         "open_codes_human_confirmed": False,
@@ -501,7 +539,7 @@ def cmd_confirm_open(args: argparse.Namespace) -> None:
     store.save_open_codes(store.upsert_by_key(store.open_codes(), open_item, "interview_id"))
     refresh_state_files(paths, store)
     append_log(paths, f"confirmed open coding for `{args.interview_id}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(human_dest)
 
 
@@ -523,19 +561,25 @@ def cmd_diff_open(args: argparse.Namespace) -> None:
     diff_json_path = interview_dir / f"open_diff_{args.interview_id}.json"
     learning_review_path = interview_dir / f"open_learning_review_{args.interview_id}.xlsx"
     learning_review_json_path = interview_dir / f"open_learning_review_{args.interview_id}.json"
+    learning_review_packet_path = paths.open_learning_review_packet_path(args.interview_id)
     write_open_diff_xlsx(diff_path, diff_rows)
     save_json(diff_json_path, diff_rows)
     learning_review_rows = generate_open_learning_review_rows(diff_rows)
     write_open_learning_review_xlsx(learning_review_path, learning_review_rows)
     save_json(learning_review_json_path, learning_review_rows)
+    learning_review_packet_path.write_text(
+        build_learning_review_packet("open", args.interview_id, learning_review_rows),
+        encoding="utf-8",
+    )
 
     open_item["open_diff_path"] = str(diff_path)
     open_item["open_learning_review_path"] = str(learning_review_path)
     open_item["open_learning_review_json_path"] = str(learning_review_json_path)
+    open_item["open_learning_review_packet_path"] = str(learning_review_packet_path)
     store.save_open_codes(store.upsert_by_key(store.open_codes(), open_item, "interview_id"))
     refresh_state_files(paths, store)
     append_log(paths, f"saved open coding diff and learning review draft for `{args.interview_id}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(diff_path)
     print(learning_review_path)
 
@@ -569,10 +613,19 @@ def cmd_generate_axial(args: argparse.Namespace) -> None:
     axial_json_path = round_dir / f"axial_codes_auto_{args.round_id}.json"
     write_axial_xlsx(axial_auto_path, axial_rows)
     save_json(axial_json_path, axial_rows)
+    influence_path, influence_json_path = write_influence_report(
+        paths.axial_knowledge_influence_report_path(args.round_id),
+        "axial",
+        args.round_id,
+        style_context,
+        axial_rows,
+    )
 
     axial_item = {
         "round_id": args.round_id,
         "axial_auto_path": str(axial_auto_path),
+        "axial_knowledge_influence_report_path": str(influence_path),
+        "axial_knowledge_influence_report_json_path": str(influence_json_path),
         "axial_human_path": "",
         "axial_diff_path": "",
         "axial_codes_human_confirmed": False,
@@ -601,7 +654,7 @@ def cmd_confirm_axial(args: argparse.Namespace) -> None:
     store.save_axial_codes(store.upsert_by_key(store.axial_codes(), axial_item, "round_id"))
     refresh_state_files(paths, store)
     append_log(paths, f"confirmed axial coding for `{args.round_id}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(human_dest)
 
 
@@ -623,19 +676,25 @@ def cmd_diff_axial(args: argparse.Namespace) -> None:
     diff_json_path = round_dir / f"axial_diff_{args.round_id}.json"
     learning_review_path = round_dir / f"axial_learning_review_{args.round_id}.xlsx"
     learning_review_json_path = round_dir / f"axial_learning_review_{args.round_id}.json"
+    learning_review_packet_path = paths.axial_learning_review_packet_path(args.round_id)
     write_axial_diff_xlsx(diff_path, diff_rows)
     save_json(diff_json_path, diff_rows)
     learning_review_rows = generate_axial_learning_review_rows(diff_rows)
     write_axial_learning_review_xlsx(learning_review_path, learning_review_rows)
     save_json(learning_review_json_path, learning_review_rows)
+    learning_review_packet_path.write_text(
+        build_learning_review_packet("axial", args.round_id, learning_review_rows),
+        encoding="utf-8",
+    )
 
     axial_item["axial_diff_path"] = str(diff_path)
     axial_item["axial_learning_review_path"] = str(learning_review_path)
     axial_item["axial_learning_review_json_path"] = str(learning_review_json_path)
+    axial_item["axial_learning_review_packet_path"] = str(learning_review_packet_path)
     store.save_axial_codes(store.upsert_by_key(store.axial_codes(), axial_item, "round_id"))
     refresh_state_files(paths, store)
     append_log(paths, f"saved axial coding diff and learning review draft for `{args.round_id}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(diff_path)
     print(learning_review_path)
 
@@ -669,11 +728,20 @@ def cmd_generate_selective(args: argparse.Namespace) -> None:
     write_selective_xlsx(selective_path, selective_rows)
     write_selective_storyline_md(summary_path, selective_rows)
     save_json(selective_json_path, selective_rows)
+    influence_path, influence_json_path = write_influence_report(
+        paths.selective_knowledge_influence_report_path(args.round_id),
+        "selective",
+        args.round_id,
+        style_context,
+        selective_rows,
+    )
 
     selective_item = {
         "round_id": args.round_id,
         "selective_auto_path": str(selective_path),
         "selective_summary_path": str(summary_path),
+        "selective_knowledge_influence_report_path": str(influence_path),
+        "selective_knowledge_influence_report_json_path": str(influence_json_path),
         "selective_human_path": "",
         "selective_diff_path": "",
         "selective_started": True,
@@ -689,7 +757,7 @@ def cmd_generate_selective(args: argparse.Namespace) -> None:
     store.save_selective_codes(store.upsert_by_key(store.selective_codes(), selective_item, "round_id"))
     refresh_state_files(paths, store)
     append_log(paths, f"generated selective coding for `{args.round_id}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(selective_path)
     print(summary_path)
 
@@ -758,11 +826,20 @@ def cmd_rebase_selective(args: argparse.Namespace) -> None:
     write_selective_xlsx(selective_path, selective_rows)
     write_selective_storyline_md(summary_path, selective_rows)
     save_json(selective_json_path, selective_rows)
+    influence_path, influence_json_path = write_influence_report(
+        paths.selective_knowledge_influence_report_path(args.round_id),
+        "selective",
+        args.round_id,
+        style_context,
+        selective_rows,
+    )
 
     selective_item = {
         "round_id": args.round_id,
         "selective_auto_path": str(selective_path),
         "selective_summary_path": str(summary_path),
+        "selective_knowledge_influence_report_path": str(influence_path),
+        "selective_knowledge_influence_report_json_path": str(influence_json_path),
         "selective_human_path": "",
         "selective_diff_path": "",
         "selective_started": True,
@@ -799,7 +876,7 @@ def cmd_confirm_selective(args: argparse.Namespace) -> None:
     store.save_selective_codes(store.upsert_by_key(store.selective_codes(), selective_item, "round_id"))
     refresh_state_files(paths, store)
     append_log(paths, f"confirmed selective coding for `{args.round_id}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(human_dest)
 
 
@@ -821,19 +898,25 @@ def cmd_diff_selective(args: argparse.Namespace) -> None:
     diff_json_path = round_dir / f"selective_diff_{args.round_id}.json"
     learning_review_path = round_dir / f"selective_learning_review_{args.round_id}.xlsx"
     learning_review_json_path = round_dir / f"selective_learning_review_{args.round_id}.json"
+    learning_review_packet_path = paths.selective_learning_review_packet_path(args.round_id)
     write_selective_diff_xlsx(diff_path, diff_rows)
     save_json(diff_json_path, diff_rows)
     learning_review_rows = generate_selective_learning_review_rows(diff_rows)
     write_selective_learning_review_xlsx(learning_review_path, learning_review_rows)
     save_json(learning_review_json_path, learning_review_rows)
+    learning_review_packet_path.write_text(
+        build_learning_review_packet("selective", args.round_id, learning_review_rows),
+        encoding="utf-8",
+    )
 
     selective_item["selective_diff_path"] = str(diff_path)
     selective_item["selective_learning_review_path"] = str(learning_review_path)
     selective_item["selective_learning_review_json_path"] = str(learning_review_json_path)
+    selective_item["selective_learning_review_packet_path"] = str(learning_review_packet_path)
     store.save_selective_codes(store.upsert_by_key(store.selective_codes(), selective_item, "round_id"))
     refresh_state_files(paths, store)
     append_log(paths, f"saved selective coding diff and learning review draft for `{args.round_id}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(diff_path)
     print(learning_review_path)
 
@@ -881,7 +964,7 @@ def cmd_confirm_learning_review(args: argparse.Namespace) -> None:
 
     refresh_state_files(paths, store)
     append_log(paths, f"confirmed {stage} learning review for `{args.artifact_id}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(dest)
     print(json_path)
 
@@ -892,7 +975,7 @@ def cmd_refresh_wiki(_: argparse.Namespace) -> None:
     ensure_initialized(store)
     append_log(paths, "refreshed knowledge wiki")
     state_payload = refresh_state_files(paths, store)
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     write_project_status_report(paths, state_payload["run_state"])
     print(paths.wiki_dir)
 
@@ -917,7 +1000,7 @@ def cmd_rebuild_wiki(_: argparse.Namespace) -> None:
     ensure_initialized(store)
     append_log(paths, "rebuilt knowledge wiki")
     state_payload = refresh_state_files(paths, store)
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     write_project_status_report(paths, state_payload["run_state"])
     print(paths.wiki_dir)
 
@@ -945,7 +1028,7 @@ def cmd_add_boundary_case(args: argparse.Namespace) -> None:
     initialize_wiki(paths)
     append_case(paths.boundary_cases_path(), args.title, args.note, args.source)
     append_log(paths, f"added boundary case `{args.title}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(paths.boundary_cases_path())
 
 
@@ -956,7 +1039,7 @@ def cmd_add_counterexample(args: argparse.Namespace) -> None:
     initialize_wiki(paths)
     append_case(paths.counterexamples_path(), args.title, args.note, args.source)
     append_log(paths, f"added counterexample `{args.title}`")
-    refresh_all_wiki(paths, store)
+    refresh_wiki_with_audit(paths, store)
     print(paths.counterexamples_path())
 
 

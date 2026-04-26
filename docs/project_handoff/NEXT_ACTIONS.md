@@ -66,13 +66,25 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
 2. Run open coding in small batches.
 3. Human-revise open coding and write `change_note` where possible.
 4. Run `diff-open`.
-5. Review `open_learning_review_*.xlsx`.
+5. Review `open_learning_review_packet_*.md` first, then edit `open_learning_review_*.xlsx`.
 6. Fill `human_learning_decision`.
 7. Run `confirm-learning-review`.
-8. Run `refresh-wiki`.
+8. Run `refresh-wiki` and inspect `knowledge_wiki/knowledge_change_preview.md`.
+9. Inspect the next `*_knowledge_influence_*.md/json` after generation to confirm wiki/few-shot influence is not over-constraining new materials.
+
+## Methodology Transition Work
+
+1. Keep CLI/file names as `open`, `axial`, and `selective` for now.
+2. Treat future `axial` work as focused coding plus axial analysis until dedicated `focused` commands/schema are introduced.
+3. Treat future `selective` work as theoretical coding plus core/storyline candidate analysis until dedicated `theoretical` commands/schema are introduced.
+4. Use `docs/architecture/coding_layers.md` as the target schema draft.
+5. Add focused/theoretical schema fields gradually; do not do a one-shot migration.
+6. When writing or reviewing outputs, keep mechanism propositions out of code/category names. Put them in mechanism, relationship, or candidate-proposition memo fields.
 
 ## Do Not Start Yet
 
 - Do not start axial coding from unconfirmed open codes.
 - Do not start selective coding from demo-only axial materials.
 - Do not promote unreviewed learning-review rows into few-shot anchors.
+- Do not treat learning audit reports as old-style output review; they are only for persistent knowledge intake and influence tracing.
+- Do not rename all `axial/selective` commands before the compatibility mapping and schema transition are stable.

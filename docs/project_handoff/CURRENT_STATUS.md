@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-04-25
+Last updated: 2026-04-26
 
 ## Repository State
 
@@ -18,14 +18,23 @@ Last updated: 2026-04-25
 - Dialogue normalization into `访谈者` / `被访谈者`.
 - Role inference metadata and transcript review packet generation.
 - Open / axial / selective auto, human, diff structures.
+- Methodology compatibility guidance: current `axial` is treated as focused coding plus axial analysis; current `selective` is treated as theoretical coding plus selective/core-storyline analysis.
 - Learning review drafts for open / axial / selective diffs.
 - `confirm-learning-review` to approve learning material.
+- Learning audit packets, wiki change preview, and generation influence reports.
 - Wiki style pages, few-shot anchors, comparative memo pages, doctor, status, and project report.
 - GPU machine helper docs and `scripts/batch-transcribe.ps1`.
 
 ## Most Recent Change
 
-The raw material handling layer was hardened:
+The learning layer was made auditable:
+
+- `diff-open`, `diff-axial`, and `diff-selective` write readable `*_learning_review_packet_*.md` files.
+- `refresh-wiki` writes `knowledge_wiki/knowledge_change_preview.md`.
+- `generate-open`, `generate-axial`, and `generate-selective` write `*_knowledge_influence_*.md/json`.
+- These files do not review or rewrite current coding outputs; they only help humans decide what enters persistent knowledge and inspect later knowledge influence.
+
+The raw material handling layer was also hardened:
 
 - `--outline-prior-strength off|weak|medium` was added to `ingest-transcript`.
 - Default is `weak`.

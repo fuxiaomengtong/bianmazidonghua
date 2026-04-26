@@ -32,6 +32,24 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
 
 Confirm the dry-run command includes `--outline-prior-strength off`.
 
+For learning audit changes:
+
+```powershell
+python -m unittest tests.test_enhancements.EnhancementTests.test_learning_review_packet_sorts_candidates_by_learning_risk
+python -m unittest tests.test_enhancements.EnhancementTests.test_knowledge_change_preview_requires_human_learning_decision
+python -m unittest tests.test_enhancements.EnhancementTests.test_knowledge_influence_report_records_context_and_open_candidates
+```
+
+Confirm audit reports are explanatory only: they must not modify current open, axial, or selective output files.
+
+For methodology compatibility changes:
+
+- Confirm no CLI command or artifact file name was renamed.
+- Confirm docs explain `axial` as focused coding plus axial analysis compatibility, not pure axial coding.
+- Confirm docs explain `selective` as theoretical coding plus core/storyline compatibility, not final theory.
+- Confirm mechanism propositions are documented as memo/relationship/proposition content, not code names.
+- Confirm `docs/architecture/coding_layers.md` is framed as a target schema draft, not a runtime migration.
+
 ## GPU Machine First-Day Checks
 
 On the GPU computer, additionally run:
@@ -54,4 +72,3 @@ These should normally remain untracked:
 - local audio files
 - generated Excel files
 - runtime wiki pages ignored by `.gitignore`
-

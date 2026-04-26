@@ -6,6 +6,26 @@ Decision: every major stage keeps auto, human, and diff artifacts.
 
 Reason: grounded theory coding needs traceability and human judgment. Auto outputs reduce labor but do not become trusted data until confirmed.
 
+## Methodology Compatibility Before Renaming
+
+Decision: keep current engineering names `open`, `axial`, and `selective` for CLI/file compatibility, but document the method direction as `open coding -> focused coding -> theoretical coding`.
+
+Reason: immediately renaming commands and artifacts would touch CLI commands, file names, tests, wiki refresh, audit packets, and user habits. The safer transition is to clarify meaning first, then add schema fields gradually.
+
+Compatibility:
+
+- `open` remains open coding.
+- `axial` is currently the focused coding plus axial analysis compatibility layer.
+- `selective` is currently the theoretical coding plus selective/core-storyline compatibility layer.
+
+## Mechanism Propositions Are Not Code Names
+
+Decision: do not use mechanism propositions such as "anonymity lowers bystander intervention responsibility" as `axial_label`, focused code name, or category name.
+
+Reason: propositions express relationships between categories. They belong in relation-oriented fields such as `relationship_statement`, `mechanism_memo`, `candidate_proposition`, or the current memo fields (`mechanism_summary`, `process_model_notes`, `integration_rationale`) until dedicated schema fields are added.
+
+Acceptable category names can be concise, such as "platform features", only when the row also records dimensions, evidence, boundaries, and relationship notes.
+
 ## Outline As Soft Prior
 
 Decision: the interview outline can guide ASR hints, role metadata, and review packets, but it cannot overwrite audio evidence or transcript content.
@@ -35,6 +55,12 @@ Reason: LLMs are useful for segmentation, role judgment, and risk marking, but t
 Decision: open/axial/selective diffs generate learning review drafts, and only human-approved rows become stable few-shot/style anchors.
 
 Reason: not every human edit is a reusable rule. Some edits are local, uncertain, or need explanation.
+
+## Learning Audit Is Not Output Review
+
+Decision: learning audit files (`learning_review_packet.md`, `knowledge_change_preview.md`, and `knowledge_influence_report.md/json`) explain candidate learning, wiki changes, and knowledge influence, but they do not modify current open/axial/selective outputs.
+
+Reason: the project intentionally avoids returning to a heavy review-agent loop. The audit layer exists so humans can decide what enters persistent knowledge and detect possible overfit or scope drift before it affects later rounds.
 
 ## Wiki As Comparative Memo Layer
 

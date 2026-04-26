@@ -124,3 +124,24 @@ class AppPaths:
 
     def transcript_role_rules_path(self) -> Path:
         return self.wiki_dir / "transcript_role_inference_rules.md"
+
+    def knowledge_change_preview_path(self) -> Path:
+        return self.wiki_dir / "knowledge_change_preview.md"
+
+    def open_learning_review_packet_path(self, interview_id: str) -> Path:
+        return self.interview_dir(interview_id) / f"open_learning_review_packet_{interview_id}.md"
+
+    def axial_learning_review_packet_path(self, round_id: str) -> Path:
+        return self.round_dir(round_id) / f"axial_learning_review_packet_{round_id}.md"
+
+    def selective_learning_review_packet_path(self, round_id: str) -> Path:
+        return self.round_dir(round_id) / f"selective_learning_review_packet_{round_id}.md"
+
+    def open_knowledge_influence_report_path(self, interview_id: str) -> Path:
+        return self.interview_dir(interview_id) / f"open_knowledge_influence_{interview_id}.md"
+
+    def axial_knowledge_influence_report_path(self, round_id: str) -> Path:
+        return self.round_dir(round_id) / f"axial_knowledge_influence_{round_id}.md"
+
+    def selective_knowledge_influence_report_path(self, round_id: str) -> Path:
+        return self.round_dir(round_id) / f"selective_knowledge_influence_{round_id}.md"

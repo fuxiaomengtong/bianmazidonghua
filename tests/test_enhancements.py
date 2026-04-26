@@ -1971,6 +1971,134 @@ class EnhancementTests(unittest.TestCase):
         }
         self.assertFalse([issue for issue in issues if issue["page"] in new_page_names])
 
+    def test_learning_review_packet_sorts_candidates_by_learning_risk(self) -> None:
+        from gtcoder.audit import build_learning_review_packet
+
+        packet = build_learning_review_packet(
+            stage="open",
+            artifact_id="interview_001",
+            rows=[
+                {
+                    "segment_id": "I001_SEG001",
+                    "raw_text": "I sent a private message instead of speaking in the group.",
+                    "auto_open_code": "support",
+                    "human_open_code": "low-visibility support in a private channel",
+                    "detected_change_type": "context_restored",
+                    "learning_recommendation": "learnable",
+                    "learning_note": "Context was restored from the human revision.",
+                },
+                {
+                    "segment_id": "I001_SEG002",
+                    "raw_text": "I am not sure what happened.",
+                    "auto_open_code": "unclear",
+                    "human_open_code": "unclear",
+                    "detected_change_type": "unchanged",
+                    "learning_recommendation": "memo_only",
+                },
+                {
+                    "segment_id": "I001_SEG003",
+                    "raw_text": "I wanted to help, but I was afraid.",
+                    "auto_open_code": "helping",
+                    "human_open_code": "wanted to help but withdrew because of risk",
+                    "detected_change_type": "lost_tension_restored",
+                    "learning_recommendation": "hold_for_human_review",
+                },
+            ],
+        )
+
+        self.assertIn("# Learning Review Packet", packet)
+        self.assertIn("## Recommended to learn", packet)
+        self.assertIn("## Keep as candidate", packet)
+        self.assertIn("## Not recommended for learning", packet)
+        self.assertIn("context_restored", packet)
+        self.assertIn("scope: batch", packet)
+        self.assertIn("style_rule", packet)
+        self.assertIn("style anchor, not label mapping", packet)
+
+    def test_knowledge_change_preview_requires_human_learning_decision(self) -> None:
+        from gtcoder.audit import build_knowledge_change_preview
+
+        interview_dir = self.paths.interview_dir("interview_001")
+        interview_dir.mkdir(parents=True, exist_ok=True)
+        review_path = interview_dir / "open_learning_review_interview_001.json"
+        save_json(
+            review_path,
+            [
+                {
+                    "segment_id": "I001_SEG001",
+                    "detected_change_type": "context_restored",
+                    "learning_recommendation": "learnable",
+                    "human_learning_decision": "accept",
+                    "learning_note": "Use context-aware process labels.",
+                },
+                {
+                    "segment_id": "I001_SEG002",
+                    "detected_change_type": "topic_to_process",
+                    "learning_recommendation": "learnable",
+                    "human_learning_decision": "",
+                    "learning_note": "No human gate yet.",
+                },
+            ],
+        )
+        self.store.save_open_codes(
+            [
+                {
+                    "interview_id": "interview_001",
+                    "open_learning_review_json_path": str(review_path),
+                }
+            ]
+        )
+
+        preview = build_knowledge_change_preview(self.paths, self.store)
+
+        self.assertIn("# Knowledge Change Preview", preview)
+        self.assertIn("## Will add", preview)
+        self.assertIn("I001_SEG001", preview)
+        self.assertIn("## Will skip", preview)
+        self.assertIn("I001_SEG002", preview)
+        self.assertIn("No human learning decision", preview)
+        self.assertIn("## High risk changes", preview)
+
+    def test_knowledge_influence_report_records_context_and_open_candidates(self) -> None:
+        from gtcoder.audit import build_knowledge_influence_report
+        from gtcoder.style import StageStyleContext, StyleExample
+
+        report = build_knowledge_influence_report(
+            stage="open",
+            artifact_id="interview_001",
+            style_context=StageStyleContext(
+                stage="open",
+                rules=["Prefer process-oriented labels."],
+                examples=[
+                    StyleExample(
+                        source_text="I wanted to help, but I was afraid.",
+                        preferred_label="wanted to help but withdrew because of risk",
+                        note="lost tension restored",
+                        origin="few_shot_cases.md",
+                        tags=("lost_tension_restored",),
+                    )
+                ],
+                signals={"preserve_tension"},
+            ),
+            generated_rows=[
+                {
+                    "open_code_label": "checked group mood before speaking",
+                    "open_code_notes": "Style-aware few-shot matched from few_shot_cases.md",
+                },
+                {
+                    "open_code_label": "new platform-specific workaround",
+                    "open_code_notes": "No close style anchor was found.",
+                },
+            ],
+        )
+
+        self.assertEqual(report["stage"], "open")
+        self.assertEqual(report["artifact_id"], "interview_001")
+        self.assertEqual(report["used_style_rules"], ["Prefer process-oriented labels."])
+        self.assertEqual(report["used_few_shot_cases"][0]["origin"], "few_shot_cases.md")
+        self.assertIn("new platform-specific workaround", report["new_candidate_codes"])
+        self.assertTrue(report["possible_overfit_warnings"])
+
 
 if __name__ == "__main__":
     unittest.main()
