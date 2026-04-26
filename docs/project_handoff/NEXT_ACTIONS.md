@@ -75,11 +75,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\batch-transcribe.ps1 `
 ## Methodology Transition Work
 
 1. Keep CLI/file names as `open`, `axial`, and `selective` for now.
-2. Treat future `axial` work as focused coding plus axial analysis until dedicated `focused` commands/schema are introduced.
-3. Treat future `selective` work as theoretical coding plus core/storyline candidate analysis until dedicated `theoretical` commands/schema are introduced.
+2. Treat current `axial` output as focused-compatible at runtime: short category candidates in labels, mechanism explanation in memo fields.
+3. Treat current `selective` output as theoretical-compatible at runtime: candidate language, temporary integration, relationship proposition notes, tensions, and recheck notes.
 4. Use `docs/architecture/coding_layers.md` as the target schema draft.
-5. Add focused/theoretical schema fields gradually; do not do a one-shot migration.
-6. When writing or reviewing outputs, keep mechanism propositions out of code/category names. Put them in mechanism, relationship, or candidate-proposition memo fields.
+5. Use `docs/architecture/coding_layer_examples.md` as the rubric and examples baseline.
+6. Validate the new runtime semantics on real `transcript_human` artifacts before introducing dedicated `focused` / `theoretical` commands or schemas.
+7. Add focused/theoretical schema fields gradually; do not do a one-shot migration.
+8. When writing or reviewing outputs, keep mechanism propositions out of code/category names. Put them in mechanism, relationship, or candidate-proposition memo fields.
 
 ## Do Not Start Yet
 

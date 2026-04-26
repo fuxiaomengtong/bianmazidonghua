@@ -1117,6 +1117,71 @@ class EnhancementTests(unittest.TestCase):
         self.assertIn("张力", rows[0]["boundary_or_tension_notes"])
         self.assertNotIn("最终理论", joined)
 
+    def test_golden_sample_runs_open_focused_theoretical_semantics(self) -> None:
+        from copy import deepcopy
+
+        from gtcoder.audit import build_knowledge_influence_report
+        from gtcoder.coding import generate_axial_rows, generate_open_rows, generate_selective_rows
+
+        transcript_segments = [
+            {
+                "speaker_role": "访谈者",
+                "raw_text": "如果你看到群里有人被嘲讽，你会怎么做？",
+            },
+            {
+                "speaker_role": "被访谈者",
+                "raw_text": "我会先看大家怎么反应，如果都在起哄，我一般不敢公开说话，怕他们也来骂我。",
+            },
+            {
+                "speaker_role": "被访谈者",
+                "raw_text": "如果是匿名平台，我可能会用小号解释一下，但在班级群里就只敢私下安慰。",
+            },
+        ]
+
+        open_rows = generate_open_rows("golden_001", transcript_segments, [])
+        open_human_snapshot = deepcopy(open_rows)
+
+        axial_rows = generate_axial_rows("golden_round", open_rows, [])
+        axial_human_snapshot = deepcopy(axial_rows)
+
+        selective_rows = generate_selective_rows("golden_round", axial_rows, [])
+
+        self.assertGreaterEqual(len(open_rows), 2)
+        self.assertTrue(all(row["speaker_role"] == "被访谈者" for row in open_rows))
+        self.assertTrue(all(row["evidence_span"] == row["raw_text"] for row in open_rows))
+
+        axial_labels = {row["axial_label"] for row in axial_rows}
+        self.assertTrue({"群体气氛", "匿名性感知"} & axial_labels)
+        self.assertFalse(any("降低旁观者介入责任感" in label for label in axial_labels))
+        self.assertTrue(any("机制" in row["mechanism_summary"] for row in axial_rows))
+        self.assertTrue(all(row["related_open_code_ids"] for row in axial_rows))
+
+        selective_text = " ".join(
+            str(selective_rows[0].get(field, ""))
+            for field in (
+                "core_category",
+                "storyline_label",
+                "storyline_summary",
+                "process_model_notes",
+                "integration_rationale",
+                "boundary_or_tension_notes",
+            )
+        )
+        self.assertIn("候选", selective_text)
+        self.assertIn("暂时性整合", selective_text)
+        self.assertIn("关系命题候选", selective_text)
+        self.assertIn("recheck", selective_text)
+        self.assertIn("张力", selective_text)
+        self.assertNotIn("最终理论", selective_text)
+
+        self.assertEqual(open_rows, open_human_snapshot)
+        self.assertEqual(axial_rows, axial_human_snapshot)
+
+        report = build_knowledge_influence_report("selective", "golden_round", None, selective_rows)
+        self.assertEqual(report["stage"], "selective")
+        self.assertEqual(report["artifact_id"], "golden_round")
+        self.assertEqual(report["output_count"], len(selective_rows))
+
     def test_refresh_stale_dependency_notes_reports_stale_and_current_rounds(self) -> None:
         from gtcoder.wiki import initialize_wiki, refresh_all_wiki
 

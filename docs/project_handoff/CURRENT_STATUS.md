@@ -19,6 +19,9 @@ Last updated: 2026-04-26
 - Role inference metadata and transcript review packet generation.
 - Open / axial / selective auto, human, diff structures.
 - Methodology compatibility guidance: current `axial` is treated as focused coding plus axial analysis; current `selective` is treated as theoretical coding plus selective/core-storyline analysis.
+- Runtime compatibility: `generate_axial_rows` now keeps `axial_label` as a focused/category candidate and moves mechanism propositions into explanatory fields.
+- Runtime compatibility: `generate_selective_rows` now uses theoretical-candidate language, including core/storyline candidates, temporary integration, relationship-proposition notes, tensions, and recheck notes.
+- Golden sample regression coverage for open -> axial(focused-compatible) -> selective(theoretical-compatible) generation semantics.
 - Learning review drafts for open / axial / selective diffs.
 - `confirm-learning-review` to approve learning material.
 - Learning audit packets, wiki change preview, and generation influence reports.
@@ -33,6 +36,13 @@ The learning layer was made auditable:
 - `refresh-wiki` writes `knowledge_wiki/knowledge_change_preview.md`.
 - `generate-open`, `generate-axial`, and `generate-selective` write `*_knowledge_influence_*.md/json`.
 - These files do not review or rewrite current coding outputs; they only help humans decide what enters persistent knowledge and inspect later knowledge influence.
+
+The coding-layer migration has begun at runtime while preserving compatibility:
+
+- Current engineering names remain `open / axial / selective`.
+- `axial` runtime output is now focused-compatible: short category candidates in `axial_label`, mechanism explanation in `mechanism_summary`.
+- `selective` runtime output is now theoretical-compatible: candidate language, temporary integration, relationship proposition notes, tensions, and recheck notes.
+- No CLI names, file names, or schemas have been renamed yet.
 
 The raw material handling layer was also hardened:
 

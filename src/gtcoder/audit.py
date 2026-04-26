@@ -209,7 +209,7 @@ def build_knowledge_change_preview(paths: AppPaths, store: IndexStore) -> str:
 def build_knowledge_influence_report(
     stage: str,
     artifact_id: str,
-    style_context: StageStyleContext,
+    style_context: StageStyleContext | None,
     generated_rows: list[dict[str, Any]],
 ) -> dict[str, Any]:
     note_keys = ("open_code_notes", "mechanism_summary", "boundary_notes", "storyline_summary", "process_model_notes")
@@ -235,13 +235,17 @@ def build_knowledge_influence_report(
     ][:10]
 
     warnings: list[str] = []
-    if style_context.examples:
+    style_rules = style_context.rules if style_context else []
+    style_examples = style_context.examples if style_context else []
+    style_signals = style_context.signals if style_context else set()
+
+    if style_examples:
         warnings.append("Few-shot cases are advisory style anchors, not label mappings.")
     if matched_origins:
         most_common_origin, count = matched_origins.most_common(1)[0]
         if count > 1:
             warnings.append(f"Multiple rows referenced the same style anchor `{most_common_origin}`; check for overuse.")
-    if style_context.examples and not matched_origins:
+    if style_examples and not matched_origins:
         warnings.append("Style examples were available, but no per-row few-shot match was recorded.")
     if not new_candidates:
         warnings.append("No new candidate labels were detected; check whether existing knowledge is over-constraining generation.")
@@ -249,16 +253,17 @@ def build_knowledge_influence_report(
     return {
         "stage": stage,
         "artifact_id": artifact_id,
-        "used_style_rules": style_context.rules,
+        "output_count": len(generated_rows),
+        "used_style_rules": style_rules,
         "used_few_shot_cases": [
             {
                 "origin": example.origin,
                 "preferred_label": example.preferred_label,
                 "tags": list(example.tags),
             }
-            for example in style_context.examples
+            for example in style_examples
         ],
-        "used_negative_patterns": sorted(style_context.signals),
+        "used_negative_patterns": sorted(style_signals),
         "new_candidate_codes": new_candidates,
         "uncovered_patterns": [] if matched_origins else ["No explicit per-row few-shot match recorded."],
         "possible_overfit_warnings": warnings,
