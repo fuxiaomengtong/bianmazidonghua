@@ -2,6 +2,8 @@
 
 ## On The GPU / Second Computer
 
+Use `docs/operations/real_interview_runbook.md` as the primary step-by-step operational guide.
+
 1. Clone or pull the GitHub repository.
 2. Install Python 3.11+ and project dependencies.
 3. Run:
