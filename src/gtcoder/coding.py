@@ -502,6 +502,29 @@ def _group_open_rows(open_rows: list[dict[str, Any]]) -> dict[str, list[dict[str
     return groups
 
 
+def _focused_axial_label(label: str, evidence: str = "") -> str:
+    """Keep `axial_label` as a focused category candidate, not a mechanism sentence."""
+
+    text = f"{label} {evidence}"
+    if "匿名" in text or "马甲" in text or "实名" in text:
+        return "匿名性感知"
+    if "群体气氛" in text or "群体风向" in text or "起哄" in text or "附和" in text:
+        return "群体气氛"
+    if "排斥" in text or "踢出群" in text or "嘲讽" in text:
+        return "群体排斥"
+    if "风险" in text or "害怕" in text or "不敢" in text or "被认出" in text:
+        return "旁观者风险感知"
+    if "私下" in text or "间接" in text or "安慰" in text or "低可见" in text:
+        return "低可见支持"
+    if "事件演化" in text or "升级" in text or "反转" in text or "事后" in text:
+        return "事件演化"
+    if "平台" in text or "评论区" in text or "可见性" in text:
+        return "平台特性"
+    if "公开" in text or "干预" in text or "介入" in text or "分流" in text:
+        return "介入方式分流"
+    return label
+
+
 def generate_axial_rows(
     round_id: str,
     open_rows: list[dict[str, Any]],
@@ -523,21 +546,28 @@ def generate_axial_rows(
         related_labels = [str(row["open_code_label"]) for row in grouped_rows]
         retrieval_query = f"{label} {' '.join(related_labels)}"
         few_shot = build_few_shot_package(retrieval_query, style_context, max_examples=2) if style_context else None
+        mechanism_reference = label
         if few_shot and few_shot.examples:
             top_example = few_shot.examples[0].example
-            label = top_example.preferred_label
+            mechanism_reference = top_example.preferred_label
+            label = _focused_axial_label(top_example.preferred_label, retrieval_query)
         else:
             top_example = None
+            label = _focused_axial_label(label, retrieval_query)
         definition = seed_defs.get(
             label,
-            f"\u8fd9\u4e2a\u8f74\u5fc3\u8303\u7574\u4e0d\u662f\u7b80\u5355\u5730\u628a\u76f8\u4f3c\u53e5\u5b50\u653e\u5728\u4e00\u8d77\uff0c\u800c\u662f\u8bf4\u660e\u201c{label}\u201d\u8fd9\u79cd\u5171\u540c\u673a\u5236\u662f\u600e\u4e48\u5f71\u54cd\u65c1\u89c2\u8005\u7684\u5224\u65ad\u548c\u884c\u52a8\u7684\u3002",
+            f"\u8fd9\u4e2a\u517c\u5bb9\u5c42\u8303\u7574\u5019\u9009\u4e0d\u662f\u7b80\u5355\u5730\u628a\u76f8\u4f3c\u53e5\u5b50\u653e\u5728\u4e00\u8d77\uff0c\u800c\u662f\u628a\u201c{label}\u201d\u4f5c\u4e3a\u53ef\u7ee7\u7eed\u4eba\u5de5\u4fee\u8ba2\u7684 focused category candidate\uff0c\u5e76\u5728\u8bf4\u660e\u5b57\u6bb5\u4fdd\u7559\u673a\u5236\u5173\u7cfb\u3002",
         )
         if top_example is not None:
             definition = f"{top_example.note} Retrieved from few-shot case {top_example.origin}."
         mechanism_summary = (
-            f"\u8fd9\u4e9b\u5f00\u653e\u7f16\u7801\u90fd\u5728\u8bf4\u660e\uff1a{label}\uff0c"
+            f"\u8fd9\u4e9b\u5f00\u653e\u7f16\u7801\u90fd\u5728\u8bf4\u660e\uff1a{mechanism_reference}\uff0c"
             "\u5e76\u4e14\u8fd9\u79cd\u673a\u5236\u4e0d\u662f\u5355\u4e00\u7ed3\u679c\uff0c\u800c\u662f\u5728\u4e0d\u540c\u60c5\u5883\u4e0b\u63a8\u52a8\u65c1\u89c2\u8005\u53bb\u5e2e\u3001\u9000\u3001\u9644\u548c\u6216\u6539\u53d8\u7acb\u573a\u3002"
         )
+        if mechanism_reference != label:
+            mechanism_summary += f" The category label is kept as focused candidate `{label}` instead of a mechanism sentence."
+        if top_example is not None and top_example.note:
+            mechanism_summary += f" Few-shot rationale: {top_example.note}"
         if few_shot and few_shot.examples:
             mechanism_summary += f" Retrieved {len(few_shot.examples)} few-shot case(s) from human axial revisions."
         if style_context and "mechanism_first" in style_context.signals:

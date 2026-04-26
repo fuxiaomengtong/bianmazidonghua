@@ -1235,9 +1235,46 @@ class EnhancementTests(unittest.TestCase):
 
         rows = generate_axial_rows("roundX", open_rows, [], style_context=style_context)
 
-        self.assertEqual(rows[0]["axial_label"], "群体气氛把旁观者推向观察、附和或延后介入的分流机制")
+        self.assertEqual(rows[0]["axial_label"], "群体气氛")
         self.assertIn("axial_diff_round_human.json", rows[0]["definition"])
         self.assertIn("few-shot", rows[0]["mechanism_summary"])
+        self.assertIn("旁观者会先读取群体气氛", rows[0]["mechanism_summary"])
+
+    def test_generate_axial_rows_keeps_mechanism_sentence_out_of_label(self) -> None:
+        from gtcoder.coding import generate_axial_rows
+        from gtcoder.style import StageStyleContext, StyleExample
+
+        open_rows = [
+            {
+                "open_code_id": "demo_OC001",
+                "open_code_label": "在匿名平台上降低公开发声顾虑",
+                "raw_text": "那个地方可以匿名，所以我会更敢说一点。",
+            },
+            {
+                "open_code_id": "demo_OC002",
+                "open_code_label": "担心实名场景中被同学认出来",
+                "raw_text": "如果是在班级群，我就怕他们知道是我。",
+            },
+        ]
+        style_context = StageStyleContext(
+            stage="axial",
+            rules=["机制优先", "边界清楚"],
+            examples=[
+                StyleExample(
+                    source_text="匿名平台 实名场景 发声顾虑",
+                    preferred_label="匿名性降低旁观者介入责任感",
+                    note="机制应写入说明字段，而不是作为范畴名称。",
+                    origin="axial_diff_round_human.json",
+                )
+            ],
+            signals={"mechanism_first"},
+        )
+
+        rows = generate_axial_rows("roundX", open_rows, [], style_context=style_context)
+
+        self.assertEqual(rows[0]["axial_label"], "匿名性感知")
+        self.assertNotEqual(rows[0]["axial_label"], "匿名性降低旁观者介入责任感")
+        self.assertIn("匿名性降低旁观者介入责任感", rows[0]["mechanism_summary"])
 
     def test_refresh_few_shot_cases_writes_curated_wiki_page(self) -> None:
         from gtcoder.wiki import initialize_wiki, refresh_all_wiki
