@@ -1076,6 +1076,47 @@ class EnhancementTests(unittest.TestCase):
         self.assertIn("interview_001_OC001", rows[0]["supporting_open_code_ids"])
         self.assertIn("在私密场景中实施低可见支持", rows[0]["supporting_open_code_labels"])
 
+    def test_generate_selective_rows_are_theoretical_candidates_not_final_theory(self) -> None:
+        from gtcoder.coding import generate_selective_rows
+
+        rows = generate_selective_rows(
+            "round2",
+            [
+                {
+                    "axial_code_id": "round2_AC001",
+                    "axial_label": "群体气氛",
+                    "related_open_code_ids": "interview_001_OC001",
+                    "related_open_code_labels": "先观察群体反应再决定是否介入",
+                },
+                {
+                    "axial_code_id": "round2_AC002",
+                    "axial_label": "匿名性感知",
+                    "related_open_code_ids": "interview_001_OC002",
+                    "related_open_code_labels": "在匿名平台上降低公开发声顾虑",
+                },
+            ],
+            [],
+        )
+
+        joined = " ".join(
+            str(rows[0].get(field, ""))
+            for field in (
+                "core_category",
+                "storyline_label",
+                "storyline_summary",
+                "process_model_notes",
+                "integration_rationale",
+                "boundary_or_tension_notes",
+            )
+        )
+        self.assertIn("候选", rows[0]["core_category"])
+        self.assertIn("候选", rows[0]["storyline_label"])
+        self.assertIn("暂时性整合", joined)
+        self.assertIn("关系命题候选", joined)
+        self.assertIn("recheck", joined)
+        self.assertIn("张力", rows[0]["boundary_or_tension_notes"])
+        self.assertNotIn("最终理论", joined)
+
     def test_refresh_stale_dependency_notes_reports_stale_and_current_rounds(self) -> None:
         from gtcoder.wiki import initialize_wiki, refresh_all_wiki
 
