@@ -41,6 +41,7 @@ Compatibility mapping:
 Do not immediately rename CLI commands or artifact names. First keep the compatibility layer explicit, then add focused/theoretical schema fields gradually.
 
 Detailed target schema draft: `docs/architecture/coding_layers.md`.
+Examples and rubrics: `docs/architecture/coding_layer_examples.md`.
 
 ## Method Boundaries
 

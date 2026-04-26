@@ -36,7 +36,7 @@ transcript_human -> open coding -> focused coding -> theoretical coding -> learn
 
 Important transition rule: do not treat a mechanism proposition as a category/code name. For example, `anonymity lowers bystander intervention responsibility` belongs in a relationship statement, mechanism memo, or candidate proposition. A shorter category name such as `platform features` can be acceptable only when it includes dimensions, evidence, boundaries, and relationship notes.
 
-See [docs/architecture/coding_layers.md](docs/architecture/coding_layers.md) for the target focused/theoretical schema draft. That document is a compatibility guide, not a runtime migration.
+See [docs/architecture/coding_layers.md](docs/architecture/coding_layers.md) for the target focused/theoretical schema draft, and [docs/architecture/coding_layer_examples.md](docs/architecture/coding_layer_examples.md) for examples and rubrics. These documents are compatibility guides, not runtime migrations.
 
 ## Current Design Principles
 

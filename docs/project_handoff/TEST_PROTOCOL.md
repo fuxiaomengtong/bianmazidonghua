@@ -49,6 +49,7 @@ For methodology compatibility changes:
 - Confirm docs explain `selective` as theoretical coding plus core/storyline compatibility, not final theory.
 - Confirm mechanism propositions are documented as memo/relationship/proposition content, not code names.
 - Confirm `docs/architecture/coding_layers.md` is framed as a target schema draft, not a runtime migration.
+- Confirm `docs/architecture/coding_layer_examples.md` includes open-to-focused examples, focused-to-theoretical examples, anti-examples, and rubrics.
 
 ## GPU Machine First-Day Checks
 
